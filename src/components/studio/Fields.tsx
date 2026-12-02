@@ -40,7 +40,7 @@ export function FieldInput({
 }) {
   const id = useId();
   const error = errors[path];
-  const simple = f.type === "text" || f.type === "url" || f.type === "area";
+  const simple = f.type === "text" || f.type === "url" || f.type === "area" || f.type === "date";
   const google = GOOGLE[f.label]; // the two texts Google shows have a best length
   const issue = google?.issue(String(value ?? "").trim());
   if (f.type === "check") return <Check field={f} value={value === true} onChange={onChange} />;
@@ -75,6 +75,7 @@ export function FieldInput({
       {simple && f.type !== "area" && (
         <input
           id={id}
+          type={f.type === "date" ? "date" : "text"}
           value={String(value ?? "")}
           onChange={(e) => onChange(e.target.value)}
           aria-invalid={!!error}

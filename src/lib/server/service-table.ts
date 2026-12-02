@@ -22,6 +22,8 @@ export const toItem = (row: Row): ServiceItem => ({
   photos: row.photos,
   price: row.price,
   priceUnit: row.priceUnit,
+  offerPrice: row.offerPrice,
+  offerUntil: row.offerUntil,
   seoTitle: row.seoTitle,
   seoDescription: row.seoDescription,
 }) as ServiceItem;
@@ -66,6 +68,8 @@ export async function replaceServices(tx: Prisma.TransactionClient, items: Servi
       photos: s.photos ?? [],
       price: s.price ?? "",
       priceUnit: s.priceUnit ?? "hour",
+      offerPrice: s.offerPrice ?? "",
+      offerUntil: s.offerUntil ?? "",
       seoTitle: s.seoTitle ?? "",
       seoDescription: s.seoDescription ?? "",
       sortOrder,

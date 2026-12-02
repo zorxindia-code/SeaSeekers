@@ -23,7 +23,8 @@ const PER_PAGE = 8; // the same as the search API
 /** What Google shows: edited in the SEO studio only. The admin's saves keep the values as they are. */
 const SEO_ONLY = new Set(["seoTitle", "seoDescription"]);
 /** Not in the form: the address (slug) of a new service is made from its name, and an existing one keeps its own */
-const HIDDEN = new Set([...SEO_ONLY, "slug"]);
+/** The offer is set on the Offers page; saving the form keeps it as it is */
+const HIDDEN = new Set([...SEO_ONLY, "slug", "offerPrice", "offerUntil"]);
 const WAIT = 350; // ms after the last key press before searching
 const TIMEOUT = 8000; // ms before a search is given up
 
@@ -210,6 +211,9 @@ export default function ServiceManager({ fields, initial }: { fields: Field[]; i
       const fields = { ...(r.fields ?? {}) };
       const slugError = fields[`items.${index}.slug`];
       if (slugError && !fields[`items.${index}.title`]) fields[`items.${index}.title`] = `Web address: ${slugError}`;
+      // so is the offer (set on the Offers page): a price at or under it is refused
+      if (fields[`items.${index}.offerPrice`] && !fields[`items.${index}.price`])
+        fields[`items.${index}.price`] = "This service has an offer at this price or higher. Change or remove it on the Offers page first.";
       setErrors(fields);
       setProblem(r.error);
       return;

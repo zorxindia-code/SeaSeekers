@@ -4,7 +4,7 @@
 export type Field = {
   key: string;
   label: string;
-  type: "text" | "area" | "url" | "image" | "strings" | "images" | "list" | "select" | "check" | "amenities";
+  type: "text" | "area" | "url" | "image" | "strings" | "images" | "list" | "select" | "check" | "amenities" | "date";
   hint?: string;
   optional?: boolean;
   /** characters, for text and for each line of `strings` */
@@ -253,6 +253,8 @@ export const pages: Page[] = [
               { key: "photos", label: "Photos", type: "images", minItems: 1, maxItems: 5, hint: "The first one is on the card." },
               text("price", "Price (AED)", { max: 12, optional: true, hint: "A number, like 450. Empty: no price is shown, visitors ask for it." }),
               options("priceUnit", "Price unit", PRICE_UNITS, "What the price is for: AED 450 per hour."),
+              text("offerPrice", "Offer price (AED)", { max: 12, optional: true, hint: "Lower than the price, like 399. Shown with the price crossed out. Empty: no offer." }),
+              { key: "offerUntil", label: "Offer ends on", type: "date", optional: true, hint: "The last day of the offer; it is hidden after it. Empty: until you remove it." },
               text("seoTitle", "Page title", { max: 120, optional: true, hint: "For Google. Empty: made from the name." }),
               area("seoDescription", "Meta description", { max: 320, optional: true, hint: "For Google. Empty: made from the summary." }),
             ],

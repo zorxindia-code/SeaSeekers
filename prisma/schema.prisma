@@ -198,6 +198,10 @@ model Service {
   /// a number, or "" (ask)
   price          String           @default("") @db.VarChar(12)
   priceUnit      String           @default("hour") @db.VarChar(20)
+  /// an offer: a lower price, a number or "" (no offer)
+  offerPrice     String           @default("") @db.VarChar(12)
+  /// the last day of the offer, YYYY-MM-DD (Dubai); "": until it is removed
+  offerUntil     String           @default("") @db.VarChar(10)
   seoTitle       String           @default("") @db.VarChar(120)
   seoDescription String           @default("") @db.VarChar(320)
   sortOrder      Int              @default(0)

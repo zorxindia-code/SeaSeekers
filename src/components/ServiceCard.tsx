@@ -4,7 +4,8 @@ import { ViewTransition } from "react";
 import { CardArrow } from "@/components/Icons";
 import { Tagged } from "@/components/Title";
 import type { Site } from "@/lib/server/site";
-import { priceOf, type Service } from "@/lib/services";
+import OfferPrice from "@/components/OfferPrice";
+import type { Service } from "@/lib/services";
 
 export default function ServiceCard({
   service: s,
@@ -15,7 +16,6 @@ export default function ServiceCard({
   site: Site;
   heading?: "h2" | "h3";
 }) {
-  const price = priceOf(s);
   return (
     <Link href={`/services/${s.slug}`} className="group card-focus block">
       <ViewTransition name={`service-${s.slug}`} share="morph" default="none">
@@ -37,12 +37,7 @@ export default function ServiceCard({
       </div>
       </ViewTransition>
       <p className="mt-5 pr-4 leading-relaxed text-(--mute)">{s.summary}</p>
-      {price && (
-        <p className="mt-3 flex items-baseline gap-1.5">
-          <span className="font-semibold">{price.amount}</span>
-          <span className="text-[0.9375rem] text-(--mute)">{price.per}</span>
-        </p>
-      )}
+      <OfferPrice service={s} size="card" />
       <p className="mt-3 text-(--accent) underline-offset-4 group-hover:underline">View details</p>
     </Link>
   );

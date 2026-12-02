@@ -44,7 +44,7 @@ function fieldSchema(f: Field): z.ZodType {
       return f.key === "focus"
         ? oneLine(20, true).refine((s) => !s || /^\d{1,3}% \d{1,3}%$/.test(s), "Write it like 54% 55%")
         : f.key === "highlight" ? oneLine(f.max ?? 160, true).default("")
-        : f.key === "price" // added later: services saved before have none
+        : f.key === "price" || f.key === "offerPrice" // added later: services saved before have none
           ? oneLine(f.max ?? 12, true)
               .refine((s) => !s || /^\d{1,7}$/.test(s.replace(/[,\s]/g, "")), "A number only, like 450")
               .transform((s) => s.replace(/[,\s]/g, ""))
@@ -66,9 +66,12 @@ function fieldSchema(f: Field): z.ZodType {
       if (!f.of!.some((x) => x.key === "slug")) return list;
       return list.superRefine((rows, ctx) => {
         const seen = new Set<unknown>();
-        rows.forEach(({ slug }, i) => {
+        rows.forEach(({ slug, price, offerPrice }, i) => {
           if (seen.has(slug)) ctx.addIssue({ code: "custom", path: [i, "slug"], message: "Another one has this address" });
           seen.add(slug);
+          // an offer is a lower price than the usual one
+          if (offerPrice && !price) ctx.addIssue({ code: "custom", path: [i, "offerPrice"], message: "Add the usual price first" });
+          else if (offerPrice && Number(offerPrice) >= Number(price)) ctx.addIssue({ code: "custom", path: [i, "offerPrice"], message: "Must be lower than the price" });
         });
       });
     }
@@ -83,6 +86,12 @@ function fieldSchema(f: Field): z.ZodType {
       return z.enum(f.options!.map(([v]) => v)).default(f.options![0][0]);
     case "check":
       return z.boolean().default(false);
+    case "date": // YYYY-MM-DD or "" (none); added later, so text saved before has none
+      return z
+        .string()
+        .trim()
+        .refine((s) => !s || (/^d{4}-d{2}-d{2}$/.test(s) && !Number.isNaN(Date.parse(s))), "Choose a date")
+        .default("");
   }
 }
 

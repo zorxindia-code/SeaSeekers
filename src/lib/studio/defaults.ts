@@ -100,7 +100,7 @@ export const defaults = {
   "services.intro": { title: servicesPage.title, ...plain, ...texts, body: servicesPage.body, image: servicesPage.image },
   "services.items": {
     ...items,
-    items: services.map(({ yacht = "", ...s }) => ({ ...s, yacht, amenities: [] as string[], price: "", priceUnit: "hour", seoTitle: "", seoDescription: "" })),
+    items: services.map(({ yacht = "", ...s }) => ({ ...s, yacht, amenities: [] as string[], price: "", priceUnit: "hour", offerPrice: "", offerUntil: "", seoTitle: "", seoDescription: "" })),
   },
   "blog.seo": {
     title: "Yacht Charter Blog: Dubai Guides | Sea Seakers",

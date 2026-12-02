@@ -38,6 +38,7 @@ const paths = {
   search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4",
   chevron: "m6 9 6 6 6-6",
   boat: "M3 15h18l-2.5 4.5h-13zM6 15V10h8l3 5M10 10V4.5l4.5 5.5",
+  tag: "M3 12V4h8l10 10-8 8zM7.5 8.5h.01",
 };
 export type IconName = keyof typeof paths;
 
