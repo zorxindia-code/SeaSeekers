@@ -144,3 +144,15 @@ async function fireAndRun({ run, ...ask }: Ask & { run: () => Promise<{ ok: true
 /** A window with a message and one button, for what must not be missed */
 export const alertBox = (icon: SweetAlertIcon, title: string, text?: string) =>
   oneAtATime(async () => void (await Swal.fire({ ...base, target: host(), icon, title, text, confirmButtonText: "OK" })), undefined);
+
+/**
+ * The × or Cancel of a form window: it always asks before closing. With unsaved changes the question warns that they
+ * are lost; without, it only checks the click was meant. True: close it.
+ */
+export function askToClose(changed: boolean, lost: string) {
+  return confirmAction(
+    changed
+      ? { title: "Close without saving?", text: lost, confirm: "Close", cancel: "Keep editing", danger: true }
+      : { title: "Close this form?", text: "Nothing was changed.", confirm: "Close", cancel: "Keep editing" },
+  );
+}

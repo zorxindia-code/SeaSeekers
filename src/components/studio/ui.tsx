@@ -108,7 +108,7 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
         e.preventDefault();
         if (!isAsking()) onClose();
       }}
-      onClick={(e) => e.target === e.currentTarget && !isAsking() && onClose()}
+      // a click outside the window does nothing: it closes only by its × or Cancel (which ask first about unsaved changes)
       className={`m-auto max-h-[86svh] w-[calc(100vw-2rem)] overflow-hidden rounded-[1.3rem] bg-white p-0 text-ink shadow-2xl backdrop:bg-navy-deep/70 ${wide ? "max-w-5xl" : "max-w-lg"}`}
     >
       <div className="flex max-h-[86svh] flex-col">

@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useEffect, useId, useRef, useState } from "react";
 import { Shimmer } from "@/components/Shimmer";
 import { BOAT_STATUS_HINT, BOAT_STATUS_LABEL, BOAT_STATUSES, isOnWebsite, type BoatRow, type BoatStatus } from "@/lib/boats";
-import { confirmAction, confirmAndRun, toast } from "@/lib/notify";
+import { askToClose, confirmAction, confirmAndRun, toast } from "@/lib/notify";
 import { send, type Result } from "@/lib/studio/client";
 import type { Field } from "@/lib/studio/fields";
 import { FieldInput } from "./Fields";
@@ -111,8 +111,7 @@ export function BoatForm({
 
   const close = async () => {
     if (busy) return;
-    if (changed && !(await confirmAction({ title: "Close without saving?", text: "Your changes to this boat will be lost.", confirm: "Close", cancel: "Keep editing", danger: true })))
-      return;
+    if (!(await askToClose(changed, "Your changes to this boat will be lost."))) return;
     onClose();
   };
 

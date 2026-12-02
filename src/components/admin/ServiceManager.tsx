@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { alertBox, confirmAction, confirmAndRun, toast } from "@/lib/notify";
+import { alertBox, askToClose, confirmAndRun, toast } from "@/lib/notify";
 import { blankItem, FieldInput, type Errors, type Value } from "@/components/studio/Fields";
 import { useMedia } from "@/components/studio/media";
 import { addPendingBoats, BoatsField } from "@/components/studio/Boats";
@@ -22,6 +22,8 @@ const KEY = "services.items";
 const PER_PAGE = 8; // the same as the search API
 /** What Google shows: edited in the SEO studio only. The admin's saves keep the values as they are. */
 const SEO_ONLY = new Set(["seoTitle", "seoDescription"]);
+/** Not in the form: the address (slug) of a new service is made from its name, and an existing one keeps its own */
+const HIDDEN = new Set([...SEO_ONLY, "slug"]);
 const WAIT = 350; // ms after the last key press before searching
 const TIMEOUT = 8000; // ms before a search is given up
 
@@ -174,8 +176,7 @@ export default function ServiceManager({ fields, initial }: { fields: Field[]; i
   const close = async () => {
     if (busy) return;
     // lib/notify opens the question inside the window, so it is not hidden behind it
-    if (changed && !(await confirmAction({ title: "Close without saving?", text: "Your changes to this service will be lost.", confirm: "Close", cancel: "Keep editing", danger: true })))
-      return;
+    if (!(await askToClose(changed, "Your changes to this service will be lost."))) return;
     setEditing(null);
   };
 
@@ -194,7 +195,7 @@ export default function ServiceManager({ fields, initial }: { fields: Field[]; i
     const { index, item, isNew } = editing;
     const slug = String(item.slug ?? "");
     if (items.some((other, i) => i !== index && other.slug === slug)) {
-      setErrors({ [`items.${index}.slug`]: "Another service has this address" });
+      setErrors({ [`items.${index}.title`]: "Another service has this name (or the same web address)" });
       setProblem("Some fields need another look");
       return;
     }
@@ -205,7 +206,11 @@ export default function ServiceManager({ fields, initial }: { fields: Field[]; i
     const r = await publish(next);
     if (!r.ok) {
       setBusy(false);
-      setErrors(r.fields ?? {});
+      // the address is not in the form: a problem with it is shown under the name it is made from
+      const fields = { ...(r.fields ?? {}) };
+      const slugError = fields[`items.${index}.slug`];
+      if (slugError && !fields[`items.${index}.title`]) fields[`items.${index}.title`] = `Web address: ${slugError}`;
+      setErrors(fields);
       setProblem(r.error);
       return;
     }
@@ -256,7 +261,7 @@ export default function ServiceManager({ fields, initial }: { fields: Field[]; i
   // ── view ──────────────────────────────────────────────────────────────────
 
   const at = editing ? `items.${editing.index}` : "";
-  const half = (f: Field) => ["title", "slug", "price", "priceUnit"].includes(f.key);
+  const half = (f: Field) => ["price", "priceUnit"].includes(f.key);
 
   return (
     <>
@@ -389,7 +394,7 @@ export default function ServiceManager({ fields, initial }: { fields: Field[]; i
         <Modal wide title={editing.isNew ? "Add a service" : `Edit “${String(items[editing.index].title)}”`} onClose={close}>
           <form onSubmit={save} className="space-y-6">
             <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
-              {of.filter((f) => !SEO_ONLY.has(f.key)).map((f) => (
+              {of.filter((f) => !HIDDEN.has(f.key)).map((f) => (
                 <div key={f.key} className={half(f) ? "" : "sm:col-span-2"}>
                   <FieldInput field={f} value={editing.item[f.key]} onChange={(v) => setField(f.key, v)} errors={errors} path={`${at}.${f.key}`} />
                 </div>

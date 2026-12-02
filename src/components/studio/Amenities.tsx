@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Shimmer } from "@/components/Shimmer";
 import { AMENITY_ICONS, AmenitySvg, type AmenityRow } from "@/lib/amenities";
-import { confirmAction, confirmAndRun, toast } from "@/lib/notify";
+import { askToClose, confirmAndRun, toast } from "@/lib/notify";
 import { send } from "@/lib/studio/client";
 import { CARD_GRID, ItemCard, usePages } from "./ItemCard";
 import Pager from "./Pager";
@@ -31,7 +31,7 @@ export function AmenityForm({ initial, onSaved, onClose }: { initial?: AmenityRo
 
   const close = async () => {
     if (busy) return;
-    if (changed && !(await confirmAction({ title: "Close without saving?", text: "This amenity will not be saved.", confirm: "Close", cancel: "Keep editing", danger: true }))) return;
+    if (!(await askToClose(changed, "This amenity will not be saved."))) return;
     onClose();
   };
 

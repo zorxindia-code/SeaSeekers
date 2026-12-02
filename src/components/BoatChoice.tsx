@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { createContext, use, useState, useSyncExternalStore } from "react";
+import { createContext, use, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import BookNow from "@/components/BookNow";
 import Gallery from "@/components/Gallery";
 import type { PublicBoat } from "@/lib/boats";
@@ -41,61 +41,134 @@ export function ChosenGallery({ photos, ...props }: { name: string; photos: stri
   return <Gallery key={chosen?.id ?? "service"} {...props} name={chosen ? `${chosen.name}, ${props.name}` : props.name} photos={shown} />;
 }
 
-/** "Available boats": a card for each, to choose the one to book; nothing when the service has none */
+/** One boat: its photo, name and facts; in the button of the dropdown and in its list */
+function BoatRow({ b, on }: { b: PublicBoat; on?: boolean }) {
+  return (
+    <>
+      <span className="relative block h-14 w-20 shrink-0 overflow-hidden rounded-[0.6rem] bg-navy-deep/10">
+        {(b.photos[0] ?? b.photo) && <Image src={b.photos[0] ?? b.photo} alt="" fill sizes="5rem" className="object-cover" />}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-medium leading-snug">{b.name}</span>
+        <span className="mt-0.5 block text-[0.8125rem] leading-snug text-(--mute)">{factsOf(b).join(" · ") || "Ask us for the details"}</span>
+      </span>
+      {on !== undefined && (
+        <span aria-hidden className={`grid size-5 shrink-0 place-items-center rounded-full ${on ? "bg-(--accent) text-white" : ""}`}>
+          {on && (
+            <svg viewBox="0 0 24 24" className="size-3" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
+              <path d="m5 12.5 4.5 4.5L19 7.5" />
+            </svg>
+          )}
+        </span>
+      )}
+    </>
+  );
+}
+
+/** "Available boats": a dropdown with the chosen boat; it opens a list of every boat to choose from. Nothing when the service has none. */
 export function BoatChooser() {
   const { boats, chosen, choose } = use(Context);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const box = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const id = useId();
+
+  // closed by a click outside
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [open]);
+
   if (!boats.length) return null;
-  const pick = (i: number) => choose(boats[(i + boats.length) % boats.length].id);
+  const at = Math.max(0, boats.findIndex((b) => b.id === chosen?.id));
+  const show = () => {
+    setActive(at);
+    setOpen(true);
+  };
+  const pick = (i: number) => {
+    choose(boats[i].id);
+    setOpen(false);
+    button.current?.focus();
+  };
+  const onKey = (e: React.KeyboardEvent) => {
+    if (!open) {
+      if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) {
+        e.preventDefault();
+        show();
+      }
+      return;
+    }
+    const by = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (by) {
+      e.preventDefault();
+      setActive((a) => (a + by + boats.length) % boats.length);
+    } else if (e.key === "Home" || e.key === "End") {
+      e.preventDefault();
+      setActive(e.key === "Home" ? 0 : boats.length - 1);
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      pick(active);
+    } else if (e.key === "Escape" || e.key === "Tab") {
+      if (e.key === "Escape") e.preventDefault();
+      setOpen(false);
+    }
+  };
+
   return (
     <div className="mt-7 border-t border-(--rule) pt-7">
-      <p id="choose-boat" className="kicker text-(--accent)">
+      <p id={`${id}-label`} className="kicker text-(--accent)">
         Available boats · choose one
       </p>
-      <div role="radiogroup" aria-labelledby="choose-boat" className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
-        {boats.map((b, i) => {
-          const on = b.id === chosen?.id;
-          return (
-            <button
-              key={b.id}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              tabIndex={on ? 0 : -1}
-              onClick={() => choose(b.id)}
-              onKeyDown={(e) => {
-                // arrows move the choice, as in any group of radio buttons
-                const by = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
-                if (!by) return;
-                e.preventDefault();
-                pick(i + by);
-                (e.currentTarget.parentElement?.children[(i + by + boats.length) % boats.length] as HTMLElement | undefined)?.focus();
-              }}
-              className={`group flex items-center gap-3 rounded-[0.9rem] border p-2.5 text-left transition-[border-color,background-color,box-shadow] duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent) ${
-                on ? "border-(--accent) bg-white shadow-[0_10px_30px_-18px_rgb(23_32_42/0.45)]" : "border-(--rule) hover:border-(--accent)/60 hover:bg-white/70"
-              }`}
-            >
-              <span className="relative block h-14 w-20 shrink-0 overflow-hidden rounded-[0.6rem] bg-navy-deep/10">
-                {(b.photos[0] ?? b.photo) && (
-                  <Image src={b.photos[0] ?? b.photo} alt="" fill sizes="5rem" className="object-cover transition-[scale] duration-700 group-hover:scale-105" />
-                )}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium leading-snug">{b.name}</span>
-                <span className="mt-0.5 block text-[0.8125rem] leading-snug text-(--mute)">{factsOf(b).join(" · ") || "Ask us for the details"}</span>
-              </span>
-              <span
-                aria-hidden
-                className={`grid size-5 shrink-0 place-items-center rounded-full border transition-colors ${on ? "border-(--accent) bg-(--accent) text-white" : "border-(--rule)"}`}
-              >
-                {on && (
-                  <svg viewBox="0 0 24 24" className="size-3" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
-                    <path d="m5 12.5 4.5 4.5L19 7.5" />
-                  </svg>
-                )}
-              </span>
-            </button>
-          );
-        })}
+      <div ref={box} className="relative mt-4">
+        <button
+          ref={button}
+          type="button"
+          role="combobox"
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-controls={`${id}-list`}
+          aria-labelledby={`${id}-label ${id}-button`}
+          aria-activedescendant={open ? `${id}-${active}` : undefined}
+          id={`${id}-button`}
+          onClick={() => (open ? setOpen(false) : show())}
+          onKeyDown={onKey}
+          className={`flex w-full items-center gap-3 rounded-[0.9rem] border bg-white p-2.5 text-left transition-[border-color,box-shadow] duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent) ${
+            open ? "border-(--accent) shadow-[0_10px_30px_-18px_rgb(23_32_42/0.45)]" : "border-(--rule) hover:border-(--accent)/60"
+          }`}
+        >
+          {chosen && <BoatRow b={chosen} />}
+          <svg aria-hidden viewBox="0 0 24 24" className={`mr-1 size-5 shrink-0 text-(--mute) transition-transform duration-300 ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
+        {open && (
+          <ul
+            id={`${id}-list`}
+            role="listbox"
+            aria-labelledby={`${id}-label`}
+            className="absolute inset-x-0 top-full z-30 mt-2 max-h-80 overflow-y-auto rounded-[0.9rem] border border-(--rule) bg-white p-1.5 shadow-[0_18px_40px_-16px_rgb(23_32_42/0.45)]"
+          >
+            {boats.map((b, i) => {
+              const on = b.id === chosen?.id;
+              return (
+                <li
+                  key={b.id}
+                  id={`${id}-${i}`}
+                  role="option"
+                  aria-selected={on}
+                  onPointerEnter={() => setActive(i)}
+                  onClick={() => pick(i)}
+                  className={`flex cursor-pointer items-center gap-3 rounded-[0.7rem] p-2 ${i === active ? "bg-(--accent)/8" : ""}`}
+                >
+                  <BoatRow b={b} on={on} />
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
     </div>
   );

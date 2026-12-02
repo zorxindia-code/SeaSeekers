@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { confirmAction, toast } from "@/lib/notify";
+import { askToClose, confirmAction, toast } from "@/lib/notify";
 import { send } from "@/lib/studio/client";
 import { Badge, CARD, DANGER, GOLD, INPUT, LINE, Modal, Note } from "./ui";
 
@@ -78,7 +78,18 @@ const roleSelect = (props: React.SelectHTMLAttributes<HTMLSelectElement>) => (
   </select>
 );
 
+/** A window's × always asks first, like every other form of the panel; it warns when something was typed */
+function useCloseGuard(onClose: () => void, text: string) {
+  const [typed, setTyped] = useState(false);
+  const close = async () => {
+    if (!(await askToClose(typed, text))) return;
+    onClose();
+  };
+  return { close, onInput: () => setTyped(true) };
+}
+
 function NewUser({ onClose }: { onClose: () => void }) {
+  const guard = useCloseGuard(onClose, "This user will not be added.");
   const router = useRouter();
   const f = useForm(
     "POST",
@@ -91,8 +102,8 @@ function NewUser({ onClose }: { onClose: () => void }) {
     "User added",
   );
   return (
-    <Modal title="Add a user" onClose={onClose}>
-      <form onSubmit={f.submit} className="space-y-5">
+    <Modal title="Add a user" onClose={guard.close}>
+      <form onSubmit={f.submit} onInput={guard.onInput} className="space-y-5">
         <Input label="Name" name="name" required error={f.errors.name} />
         <Input label="Email" name="email" type="email" required error={f.errors.email} />
         <label className="block">
@@ -111,9 +122,10 @@ function NewUser({ onClose }: { onClose: () => void }) {
 
 function NewPassword({ account, onClose }: { account: Account; onClose: () => void }) {
   const f = useForm("PATCH", `/api/studio/users/${account.id}`, onClose, {}, `New password set for ${account.name}`);
+  const guard = useCloseGuard(onClose, "The new password will not be set.");
   return (
-    <Modal title={`New password for ${account.name}`} onClose={onClose}>
-      <form onSubmit={f.submit} className="space-y-5">
+    <Modal title={`New password for ${account.name}`} onClose={guard.close}>
+      <form onSubmit={f.submit} onInput={guard.onInput} className="space-y-5">
         <Input label="New password" name="password" type="password" autoComplete="new-password" required error={f.errors.password} hint="12 characters or more. Signs this user out everywhere." />
         <button type="submit" className={GOLD} disabled={f.busy}>
           Set password
