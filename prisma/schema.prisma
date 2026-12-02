@@ -143,8 +143,9 @@ enum BoatStatus {
 /// Visitors see the AVAILABLE ones on the page of that service. Admins and SEO specialists change them; it is live at once.
 model Boat {
   id           String     @id @default(uuid()) @db.Char(36)
-  /// the service it belongs to (services.items[].slug)
-  serviceSlug  String     @db.VarChar(80)
+  /// the service it belongs to; a service with boats cannot be deleted
+  serviceId    String     @db.Char(36)
+  service      Service    @relation(fields: [serviceId], references: [id], onDelete: Restrict)
   name         String     @db.VarChar(120)
   description  String     @default("") @db.VarChar(1000)
   /// the main photo: the first of `photos`, kept for lists and thumbnails
@@ -162,7 +163,7 @@ model Boat {
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
-  @@index([serviceSlug, status, sortOrder])
+  @@index([serviceId, status, sortOrder])
 }
 
 /// What a service can provide on board (Luxury bathroom, Speaker…). Made once here; each service picks the ones it has.
@@ -177,5 +178,47 @@ model Amenity {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  services ServiceAmenity[]
+
   @@index([sortOrder])
+}
+
+/// A service the website offers (Boat Rental, Yacht Rental…). Its page is /services/<slug>. Edited in the admin; live at once.
+model Service {
+  id             String           @id @default(uuid()) @db.Char(36)
+  /// the last part of /services/…: small letters, numbers and dashes
+  slug           String           @unique @db.VarChar(80)
+  title          String           @db.VarChar(60)
+  summary        String           @default("") @db.VarChar(300)
+  /// the paragraphs of its page
+  body           String[]         @default([])
+  points         String[]         @default([])
+  /// the pictures, the first one is on the card
+  photos         String[]         @default([])
+  /// a number, or "" (ask)
+  price          String           @default("") @db.VarChar(12)
+  priceUnit      String           @default("hour") @db.VarChar(20)
+  seoTitle       String           @default("") @db.VarChar(120)
+  seoDescription String           @default("") @db.VarChar(320)
+  sortOrder      Int              @default(0)
+  updatedBy      String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  boats          Boat[]
+  /// the amenities it has on board, in the order picked
+  amenities      ServiceAmenity[]
+
+  @@index([sortOrder])
+}
+
+/// An amenity a service has on board. Deleting the amenity or the service removes the row.
+model ServiceAmenity {
+  serviceId String  @db.Char(36)
+  amenityId String  @db.Char(36)
+  sortOrder Int     @default(0)
+  service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  amenity   Amenity @relation(fields: [amenityId], references: [id], onDelete: Cascade)
+
+  @@id([serviceId, amenityId])
+  @@index([amenityId])
 }

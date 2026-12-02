@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/server/db";
 import { COOKIE, verifyToken } from "@/lib/server/jwt";
 import { sameOrigin } from "@/lib/server/origin";
-import { pagesOf, readServicesPage, services } from "@/lib/services";
+import { pagesOf, readServicesPage } from "@/lib/services";
 
 // Middleware (called Proxy since Next.js 16) for the SEO studio (/studio) and the admin panel (/admin): checks the JWT in the session cookie before any studio
 // page or API route runs. The database session and the role are checked again in the page / route itself.
@@ -68,12 +68,12 @@ async function postExists(slug: string) {
 /** The addresses of the published services, or of the starting ones (not kept: the database is asked again next time) */
 let readingServices: Promise<ServicesKnown | null> | null = null;
 const readServices = () =>
-  (readingServices ??= db.entry
-    .findUnique({ where: { key: "services.items" }, select: { published: true } })
-    .then((entry) => {
-      const slugs = ((entry?.published as { items?: { slug: string }[] } | null)?.items ?? services).map((s) => s.slug);
+  (readingServices ??= db.service
+    .findMany({ select: { slug: true }, orderBy: { sortOrder: "asc" } })
+    .then((rows) => {
+      const slugs = rows.map((r) => r.slug);
       const known = { at: Date.now(), slugs: new Set(slugs), count: slugs.length };
-      if (entry) servicesKnown = known;
+      servicesKnown = known;
       return known;
     })
     .catch(() => null)

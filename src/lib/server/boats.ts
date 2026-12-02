@@ -6,11 +6,12 @@ import { ApiError } from "./api";
 import { db } from "./db";
 import { STUDIO_TAG } from "./refresh";
 import { RETRY, SITE_TAG, UNTIL_CHANGED, type Site } from "./site";
-import { getSections } from "./studio";
 
-const ROW = {
+// A boat is under a service by its id (a foreign key: Boat.serviceId → Service.id). The service's address (slug) is
+// looked up through the relation, and the rows handed out keep the `serviceSlug` the panel and the site use.
+
+export const ROW = {
   id: true,
-  serviceSlug: true,
   name: true,
   description: true,
   photo: true,
@@ -20,16 +21,27 @@ const ROW = {
   pricePerHour: true,
   status: true,
   sortOrder: true,
+  service: { select: { slug: true } },
 } as const;
 
 const ORDER = [{ sortOrder: "asc" as const }, { createdAt: "asc" as const }];
+
+/** A boat as the panel and the site get it */
+export function asRow({ service, ...boat }: { service: { slug: string } } & Omit<BoatRow, "serviceSlug">): BoatRow {
+  return { ...boat, serviceSlug: service.slug };
+}
 
 /** Every boat, for the admin panel and the studio; one service only when `service` is given */
 export async function listBoats(service?: string): Promise<BoatRow[]> {
   "use cache";
   cacheTag(STUDIO_TAG); // every change to a boat goes through the panel, which drops it
   cacheLife(UNTIL_CHANGED);
-  return db.boat.findMany({ where: service ? { serviceSlug: service } : undefined, orderBy: [{ serviceSlug: "asc" }, ...ORDER], select: ROW });
+  const rows = await db.boat.findMany({
+    where: service ? { service: { slug: service } } : undefined,
+    orderBy: [{ service: { slug: "asc" } }, ...ORDER],
+    select: ROW,
+  });
+  return rows.map(asRow);
 }
 
 /** How many boats there are of each status, for the admin's overview */
@@ -57,9 +69,9 @@ export async function availableBoats(service: string): Promise<PublicBoat[]> {
   "use cache";
   cacheTag(SITE_TAG);
   try {
-    const rows = await db.boat.findMany({ where: { serviceSlug: service, status: "AVAILABLE" }, orderBy: ORDER, select: ROW });
+    const rows = await db.boat.findMany({ where: { service: { slug: service }, status: "AVAILABLE" }, orderBy: ORDER, select: ROW });
     cacheLife(UNTIL_CHANGED);
-    return rows.map(toPublic);
+    return rows.map((r) => toPublic(asRow(r)));
   } catch {
     cacheLife(RETRY); // without a database: no boats, and look again soon
     return [];
@@ -68,17 +80,18 @@ export async function availableBoats(service: string): Promise<PublicBoat[]> {
 
 /** The next free place at the end of a service's list */
 export async function nextOrder(service: string) {
-  const last = await db.boat.findFirst({ where: { serviceSlug: service }, orderBy: { sortOrder: "desc" }, select: { sortOrder: true } });
+  const last = await db.boat.findFirst({ where: { service: { slug: service } }, orderBy: { sortOrder: "desc" }, select: { sortOrder: true } });
   return (last?.sortOrder ?? -1) + 1;
 }
 
 /** Who may add, change and delete boats */
 export const EDITORS = { roles: ["ADMIN" as const, "SEO" as const] };
 
-/** The service has to exist: a boat is always under one */
-export async function checkService(slug: string) {
-  const services = (await getSections())["services.items"].value.items;
-  if (!services.some((s) => s.slug === slug)) throw new ApiError(422, "Some fields need another look", { serviceSlug: "Choose a service" });
+/** The id of the service with this address: a boat is always under one. Refused when there is none. */
+export async function serviceIdOf(slug: string) {
+  const service = await db.service.findUnique({ where: { slug }, select: { id: true } });
+  if (!service) throw new ApiError(422, "Some fields need another look", { serviceSlug: "Choose a service" });
+  return service.id;
 }
 
 /** The names a booking may choose from: the available boats of the service, else its yachts as before */

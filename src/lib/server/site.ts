@@ -6,6 +6,7 @@ import { defaultAlts, defaults, type SectionKey, type Sections } from "@/lib/stu
 import { imageKey } from "@/lib/images";
 import { db } from "./db";
 import { log } from "./log";
+import { readServices, SERVICES_KEY, withItems } from "./service-table";
 import { getUser } from "./session";
 import { postSchema, sectionSchema, type PostData } from "./validate";
 
@@ -59,6 +60,9 @@ async function readSite(drafts: boolean): Promise<Site> {
     db.post.findMany({ select: { publishedSlug: true, draft: drafts } }),
   ]);
   const stored = new Map(entries.map((e) => [e.key, (drafts && e.draft) || e.published]));
+  // the services are in their own table: the section's list comes from there (a draft of it has its own list)
+  const servicesRow = entries.find((e) => e.key === SERVICES_KEY);
+  stored.set(SERVICES_KEY, (drafts && servicesRow?.draft) || withItems(servicesRow?.published, await readServices()));
   const content = Object.fromEntries(allSections.map(({ key }) => [key, readSection(key as SectionKey, stored.get(key))]));
   return {
     content: content as Sections,

@@ -1,5 +1,5 @@
 import { body, route } from "@/lib/server/api";
-import { checkService, EDITORS, listBoats, nextOrder } from "@/lib/server/boats";
+import { ROW, asRow, EDITORS, listBoats, nextOrder, serviceIdOf } from "@/lib/server/boats";
 import { db } from "@/lib/server/db";
 import { log } from "@/lib/server/log";
 import { refreshSite } from "@/lib/server/site";
@@ -19,10 +19,13 @@ export const GET = route(
 );
 
 export const POST = route(async (request, { user }) => {
-  const data = await body(request, boatSchema);
-  await checkService(data.serviceSlug);
-  const boat = await db.boat.create({ data: { ...data, photo: data.photos[0] ?? "", sortOrder: await nextOrder(data.serviceSlug), updatedBy: user.email } });
-  log.info({ userId: user.id, boatId: boat.id, service: boat.serviceSlug }, "boat added");
+  const { serviceSlug, ...data } = await body(request, boatSchema);
+  const serviceId = await serviceIdOf(serviceSlug);
+  const boat = await db.boat.create({
+    data: { ...data, serviceId, photo: data.photos[0] ?? "", sortOrder: await nextOrder(serviceSlug), updatedBy: user.email },
+    select: ROW,
+  });
+  log.info({ userId: user.id, boatId: boat.id, service: serviceSlug }, "boat added");
   refreshSite();
-  return boat;
+  return asRow(boat);
 }, EDITORS);

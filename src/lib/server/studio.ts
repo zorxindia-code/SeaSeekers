@@ -7,6 +7,7 @@ import { ApiError } from "./api";
 import { db } from "./db";
 import { STUDIO_TAG } from "./refresh";
 import { readSection, UNTIL_CHANGED } from "./site";
+import { readServices, replaceServices, SERVICES_KEY, withItems } from "./service-table";
 import type { PostData } from "./validate";
 
 // What the studio works on: the draft of each section where there is one, else what is published.
@@ -58,12 +59,13 @@ export async function getPending(): Promise<Pending[]> {
 export async function getSections() {
   "use cache";
   untilSaved();
-  const rows = new Map((await db.entry.findMany()).map((e) => [e.key, e]));
+  const [rows, services] = await Promise.all([db.entry.findMany().then((all) => new Map(all.map((e) => [e.key, e]))), readServices()]);
   return Object.fromEntries(
     allSections.map(({ key }) => {
       const k = key as SectionKey;
       const row = rows.get(key);
-      const value = normal(k, row?.draft ?? row?.published ?? defaults[k]);
+      const stored = key === SERVICES_KEY ? (row?.draft ?? withItems(row?.published, services)) : (row?.draft ?? row?.published ?? defaults[k]);
+      const value = normal(k, stored);
       return [key, { value, draft: row?.draft != null, edited: !same(value, normal(k, defaults[k])), original: normal(k, defaults[k]) }];
     }),
   ) as { [K in SectionKey]: { value: Sections[K]; draft: boolean; edited: boolean; original: Sections[K] } };
@@ -72,7 +74,8 @@ export async function getSections() {
 export async function saveDraft(key: SectionKey, value: Sections[SectionKey], by: string) {
   const row = await db.entry.findUnique({ where: { key } });
   // back to what is on the website: nothing left to publish
-  const unchanged = same(normal(key, value), normal(key, row?.published ?? defaults[key]));
+  const published = key === SERVICES_KEY ? withItems(row?.published, await readServices()) : (row?.published ?? defaults[key]);
+  const unchanged = same(normal(key, value), normal(key, published));
   const draft = unchanged ? Prisma.DbNull : (value as Prisma.InputJsonValue);
   await db.entry.upsert({ where: { key }, create: { key, draft, updatedBy: by }, update: { draft, updatedBy: by } });
   return { pending: !unchanged };
@@ -103,15 +106,16 @@ export async function discardPost(post: Post) {
 /** Puts one section on the website at once, without a draft (the admin's services). A draft of it is replaced. */
 export async function publishSection(key: SectionKey, value: Sections[SectionKey], by: string) {
   const now = new Date();
-  const published = value as Prisma.InputJsonValue;
-  await db.$transaction([
-    db.entry.upsert({
+  const published = (key === SERVICES_KEY ? { itemTag: (value as Sections[typeof SERVICES_KEY]).itemTag } : value) as Prisma.InputJsonValue;
+  await db.$transaction(async (tx) => {
+    if (key === SERVICES_KEY) await replaceServices(tx, (value as Sections[typeof SERVICES_KEY]).items, by);
+    await tx.entry.upsert({
       where: { key },
       create: { key, published, draft: Prisma.DbNull, updatedBy: by, publishedAt: now },
       update: { published, draft: Prisma.DbNull, updatedBy: by, publishedAt: now },
-    }),
-    db.publish.create({ data: { by, changes: 1, at: now } }),
-  ]);
+    });
+    await tx.publish.create({ data: { by, changes: 1, at: now } });
+  });
 }
 
 /** Puts every draft on the website, all or nothing */
@@ -119,11 +123,18 @@ export async function publishAll(by: string) {
   const now = new Date();
   return db.$transaction(async (tx) => {
     const entries = await tx.entry.findMany({ where: { draft: { not: Prisma.DbNull } } });
-    for (const e of entries)
+    for (const e of entries) {
+      const section = e.draft as Sections[SectionKey];
+      if (e.key === SERVICES_KEY) await replaceServices(tx, (section as Sections[typeof SERVICES_KEY]).items, by);
       await tx.entry.update({
         where: { key: e.key },
-        data: { published: e.draft as Prisma.InputJsonValue, draft: Prisma.DbNull, publishedAt: now },
+        data: {
+          published: (e.key === SERVICES_KEY ? { itemTag: (section as Sections[typeof SERVICES_KEY]).itemTag } : section) as Prisma.InputJsonValue,
+          draft: Prisma.DbNull,
+          publishedAt: now,
+        },
       });
+    }
     const media = await tx.media.findMany({ where: { draftAlt: { not: null } } });
     for (const m of media) await tx.media.update({ where: { id: m.id }, data: { alt: m.draftAlt!, draftAlt: null } });
     const posts = (await tx.post.findMany({ where: { dirty: true } })).filter(postPending);
@@ -179,12 +190,14 @@ export async function getMedia() {
 export async function imageUses() {
   const [entries, posts] = await Promise.all([db.entry.findMany(), db.post.findMany()]);
   const rows = new Map(entries.map((e) => [e.key, e]));
+  const services = await readServices();
   const places: { label: string; text: string }[] = allSections.map(({ key, label }) => {
     const row = rows.get(key);
     const page = pageOfSection(key);
+    const published = key === SERVICES_KEY ? withItems(row?.published, services) : (row?.published ?? defaults[key as SectionKey]);
     return {
       label: page ? `${page.label}: ${label}` : label,
-      text: JSON.stringify([row?.published ?? defaults[key as SectionKey], row?.draft]),
+      text: JSON.stringify([published, row?.draft]),
     };
   });
   for (const p of posts) places.push({ label: `Post: ${postDraft(p).title}`, text: JSON.stringify([p.draft, p.published]) });
