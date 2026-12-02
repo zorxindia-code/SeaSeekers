@@ -98,7 +98,11 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
       aria-label={title}
       // the browser closed it by itself (Esc pressed again quickly): it stays open until the parent removes it, so the
       // question about unsaved changes has a window to sit in, and "Keep editing" finds the form where it was
-      onClose={() => {
+      //
+      // Only its own events: React passes `close` and `cancel` up through portals, so a window opened inside this one
+      // (a picture, a boat, a new amenity) would otherwise make this one ask "Close without saving?" when it closes.
+      onClose={(e) => {
+        if (e.target !== e.currentTarget) return;
         const dialog = ref.current;
         if (dialog?.isConnected && !dialog.open) dialog.showModal();
         if (!isAsking()) onClose();
@@ -106,6 +110,7 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
       // Esc: the window asks first (unsaved changes) instead of closing at once, and while a question is open the
       // key is the question's own ("Keep editing"), not a second "Close?"
       onCancel={(e) => {
+        if (e.target !== e.currentTarget) return;
         e.preventDefault();
         if (!isAsking()) onClose();
       }}

@@ -82,15 +82,19 @@ function fieldSchema(f: Field): z.ZodType {
         z.array(z.string()).max(f.maxItems ?? 20, `At most ${f.maxItems ?? 20}`),
       );
     // added later: text saved before that does not have them
-    case "select":
-      return z.enum(f.options!.map(([v]) => v)).default(f.options![0][0]);
+    // A value that is not one of the choices (empty, null, an old choice) is read as the first one: that is the
+    // choice the form's dropdown shows for it, so saving never fails over something the editor cannot see
+    case "select": {
+      const values = f.options!.map(([v]) => v);
+      return z.preprocess((v) => (typeof v === "string" && values.includes(v) ? v : values[0]), z.enum(values));
+    }
     case "check":
       return z.boolean().default(false);
     case "date": // YYYY-MM-DD or "" (none); added later, so text saved before has none
       return z
         .string()
         .trim()
-        .refine((s) => !s || (/^d{4}-d{2}-d{2}$/.test(s) && !Number.isNaN(Date.parse(s))), "Choose a date")
+        .refine((s) => !s || (/^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s))), "Choose a date")
         .default("");
   }
 }
