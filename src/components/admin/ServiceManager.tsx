@@ -19,7 +19,7 @@ import { priceOf } from "@/lib/services";
 // Every change is put on the website at once (the admin's PUT publishes the whole list).
 
 const KEY = "services.items";
-const PER_PAGE = 6; // the same as the search API
+const PER_PAGE = 8; // the same as the search API
 /** What Google shows: edited in the SEO studio only. The admin's saves keep the values as they are. */
 const SEO_ONLY = new Set(["seoTitle", "seoDescription"]);
 const WAIT = 350; // ms after the last key press before searching
