@@ -23,6 +23,7 @@ export const isOnWebsite = (status: BoatStatus) => status === "AVAILABLE";
 
 export type BoatRow = {
   id: string;
+  /** "" when its service was deleted: the boat is under no service */
   serviceSlug: string;
   name: string;
   description: string;

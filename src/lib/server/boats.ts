@@ -27,8 +27,8 @@ export const ROW = {
 const ORDER = [{ sortOrder: "asc" as const }, { createdAt: "asc" as const }];
 
 /** A boat as the panel and the site get it */
-export function asRow({ service, ...boat }: { service: { slug: string } } & Omit<BoatRow, "serviceSlug">): BoatRow {
-  return { ...boat, serviceSlug: service.slug };
+export function asRow({ service, ...boat }: { service: { slug: string } | null } & Omit<BoatRow, "serviceSlug">): BoatRow {
+  return { ...boat, serviceSlug: service?.slug ?? "" }; // "": its service was deleted
 }
 
 /** Every boat, for the admin panel and the studio; one service only when `service` is given */

@@ -19,6 +19,8 @@ import { Badge, Icon, ICON_BTN, INPUT, LABEL, LINE, Modal, NAVY, Note, SQUARE } 
 // - BoatsField: BoatList for the service form; a new service keeps its boats here until the service is saved
 
 export type Service = { slug: string; title: string };
+/** Where the boats of a deleted service are listed: they are under no service until moved */
+export const NO_SERVICE: Service = { slug: "", title: "No service" };
 export type BoatDraft = Omit<BoatRow, "id" | "sortOrder"> & { id?: string };
 type Errors = Record<string, string>;
 
@@ -135,6 +137,11 @@ export function BoatForm({
         {services && (
           <Text label="Service" error={errors.serviceSlug} hint="The category it is listed under">
             <select value={draft.serviceSlug} onChange={(e) => set("serviceSlug", e.target.value)} className={INPUT}>
+              {!draft.serviceSlug && (
+                <option value="" disabled>
+                  Choose a service
+                </option>
+              )}
               {services.map((s) => (
                 <option key={s.slug} value={s.slug}>
                   {s.title}
@@ -461,7 +468,7 @@ function BoatPicker({
   const id = useId();
 
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const groups = services
+  const groups = (boats.some((b) => !b.serviceSlug) ? [...services, NO_SERVICE] : services)
     .map((sv) => ({
       service: sv,
       boats: boats.filter((b) => b.serviceSlug === sv.slug && words.every((w) => `${b.name} ${factsOf(b)} ${sv.title}`.toLowerCase().includes(w))),
@@ -677,7 +684,7 @@ export function BoatsField({
 
   const put = (update: (all: BoatRow[]) => BoatRow[]) => setBoats((all) => update(all ?? []));
   const pick = async (boat: BoatRow) => {
-    const from = services.find((sv) => sv.slug === boat.serviceSlug)?.title ?? "its service";
+    const from = services.find((sv) => sv.slug === boat.serviceSlug)?.title ?? (boat.serviceSlug ? "its service" : "no service");
     const sure = await confirmAction({
       title: `Move “${boat.name}” here?`,
       text: `A boat belongs to one service: it will be taken out of ${from} and listed under ${title || "this service"}.`,

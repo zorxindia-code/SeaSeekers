@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { BOAT_STATUS_HINT, BOAT_STATUS_LABEL, BOAT_STATUSES, isOnWebsite, type BoatRow, type BoatStatus } from "@/lib/boats";
-import { BoatList, type Service } from "./Boats";
+import { BoatList, NO_SERVICE, type Service } from "./Boats";
 import { CARD, Icon, LINE, Note, SQUARE, type IconName } from "./ui";
 
 // The Boats page.
@@ -27,8 +27,10 @@ const EVERY = "all";
 
 const views = (v: string | undefined): View => (BOAT_STATUSES.includes(v as BoatStatus) ? (v as BoatStatus) : "ALL");
 
-export default function BoatManager({ services, initial, start, status }: { services: Service[]; initial: BoatRow[]; start?: string; status?: string }) {
+export default function BoatManager({ services: real, initial, start, status }: { services: Service[]; initial: BoatRow[]; start?: string; status?: string }) {
   const [boats, setBoats] = useState(initial);
+  // the boats of a deleted service get a tab of their own ("No service") until they are moved
+  const services = boats.some((b) => !b.serviceSlug) ? [...real, NO_SERVICE] : real;
   const [current, setCurrent] = useState(services.some((s) => s.slug === start) || start === EVERY ? start! : (services[0]?.slug ?? ""));
   const [view, setView] = useState<View>(views(status));
   const every = current === EVERY && !services.some((s) => s.slug === EVERY);
@@ -116,13 +118,13 @@ export default function BoatManager({ services, initial, start, status }: { serv
             })}
           </nav>
           {every ? (
-            <EveryService services={services} boats={boats} setBoats={setBoats} onOpen={pick} />
+            <EveryService services={services} choices={real} boats={boats} setBoats={setBoats} onOpen={pick} />
           ) : (
             <BoatList
               service={service}
               boats={boats}
               setBoats={setBoats}
-              services={services}
+              services={real}
               onMoved={pick}
               header={
                 <p className="text-[0.9375rem] text-(--mute)">
@@ -133,7 +135,7 @@ export default function BoatManager({ services, initial, start, status }: { serv
           )}
         </>
       ) : (
-        <ByStatus key={view} status={view} services={services} boats={boats} setBoats={setBoats} onAll={() => show("ALL")} />
+        <ByStatus key={view} status={view} services={services} choices={real} boats={boats} setBoats={setBoats} onAll={() => show("ALL")} />
       )}
     </>
   );
@@ -142,11 +144,13 @@ export default function BoatManager({ services, initial, start, status }: { serv
 /** The "All" tab: the boats of every service that has some, under its name; a click on the name opens its tab */
 function EveryService({
   services,
+  choices,
   boats,
   setBoats,
   onOpen,
 }: {
   services: Service[];
+  choices: Service[];
   boats: BoatRow[];
   setBoats: (update: (all: BoatRow[]) => BoatRow[]) => void;
   onOpen: (slug: string) => void;
@@ -163,7 +167,7 @@ function EveryService({
               service={s}
               boats={boats}
               setBoats={setBoats}
-              services={services}
+              services={choices}
               header={
                 <p className="text-[0.9375rem] text-(--mute)">
                   <button type="button" onClick={() => onOpen(s.slug)} className="font-medium text-ink underline-offset-4 hover:text-(--accent) hover:underline">
@@ -184,12 +188,14 @@ function EveryService({
 function ByStatus({
   status,
   services,
+  choices,
   boats,
   setBoats,
   onAll,
 }: {
   status: BoatStatus;
   services: Service[];
+  choices: Service[];
   boats: BoatRow[];
   setBoats: (update: (all: BoatRow[]) => BoatRow[]) => void;
   onAll: () => void;
@@ -210,11 +216,11 @@ function ByStatus({
       {groups.length && left ? (
         <div className="space-y-6">
           {groups.map((s) => (
-            <section key={s.slug} aria-labelledby={`group-${s.slug}`}>
-              <h2 id={`group-${s.slug}`} className="mb-2 text-[1rem] font-semibold">
+            <section key={s.slug} aria-labelledby={`group-${s.slug || "none"}`}>
+              <h2 id={`group-${s.slug || "none"}`} className="mb-2 text-[1rem] font-semibold">
                 {s.title} <span className="font-normal text-(--mute)">{boats.filter((b) => b.serviceSlug === s.slug && b.status === status).length}</span>
               </h2>
-              <BoatList service={s} boats={boats} setBoats={setBoats} services={services} only={status} />
+              <BoatList service={s} boats={boats} setBoats={setBoats} services={choices} only={status} />
             </section>
           ))}
         </div>

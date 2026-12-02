@@ -65,10 +65,6 @@ async function moveBoats(from: string, to: string) {
   const results = await Promise.all((await boatsOf(from)).map((b) => send("PATCH", `/api/studio/boats/${b.id}`, { serviceSlug: to })));
   return results.filter((r) => !r.ok).length;
 }
-/** A service was deleted: so are its boats */
-async function deleteBoats(slug: string) {
-  await Promise.all((await boatsOf(slug)).map((b) => send("DELETE", `/api/studio/boats/${b.id}`)));
-}
 
 export default function ServiceManager({ fields, initial }: { fields: Field[]; initial: Value }) {
   const router = useRouter();
@@ -234,14 +230,10 @@ export default function ServiceManager({ fields, initial }: { fields: Field[]; i
     const name = String(items[index].title || "this service");
     const done = await confirmAndRun({
       title: "Delete this service?",
-      text: `“${name}”, its page and its boats will be removed from the website. Old links to it will stop working.`,
+      text: `“${name}” and its page will be removed from the website. Old links to it will stop working. Its boats are kept, under no service: move them to another service on the Boats page.`,
       confirm: "Yes, delete it",
       danger: true,
-      run: async () => {
-        const r = await publish(items.filter((_, i) => i !== index));
-        if (r.ok) await deleteBoats(String(items[index].slug)); // they would be under no service
-        return r;
-      },
+      run: () => publish(items.filter((_, i) => i !== index)), // the database unlinks its boats (serviceId → NULL)
     });
     if (done) toast.success(`“${name}” deleted`);
   };

@@ -1,7 +1,6 @@
 import "server-only";
 import { Prisma, type Service } from "@/generated/prisma/client";
 import { defaults, type Sections } from "@/lib/studio/defaults";
-import { ApiError } from "./api";
 import { db } from "./db";
 
 // The services of the website live in their own table (Service). The section "services.items" keeps only its heading
@@ -43,13 +42,11 @@ export function withItems(section: unknown, items: ServiceItem[]) {
 
 /**
  * Puts the given list in the table, in its order. A service keeps its id (its boats stay with it): it is updated by its
- * address. A service that is left out is deleted, unless boats are still under it. Used inside a transaction.
+ * address. A service that is left out is deleted; its boats stay, under no service (the foreign key is set to NULL).
+ * Used inside a transaction.
  */
 export async function replaceServices(tx: Prisma.TransactionClient, items: ServiceItem[], by: string) {
   const slugs = items.map((s) => s.slug);
-  const left = await tx.service.findMany({ where: { slug: { notIn: slugs } }, select: { slug: true, _count: { select: { boats: true } } } });
-  const busy = left.filter((s) => s._count.boats > 0).map((s) => s.slug);
-  if (busy.length) throw new ApiError(409, `Boats are still under: ${busy.join(", ")}. Move them to another service first.`);
   await tx.service.deleteMany({ where: { slug: { notIn: slugs } } });
 
   const amenities = new Set((await tx.amenity.findMany({ select: { id: true } })).map((a) => a.id));

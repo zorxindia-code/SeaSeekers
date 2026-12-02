@@ -143,9 +143,9 @@ enum BoatStatus {
 /// Visitors see the AVAILABLE ones on the page of that service. Admins and SEO specialists change them; it is live at once.
 model Boat {
   id           String     @id @default(uuid()) @db.Char(36)
-  /// the service it belongs to; a service with boats cannot be deleted
-  serviceId    String     @db.Char(36)
-  service      Service    @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  /// the service it belongs to; none when its service was deleted (the boat stays, under no service)
+  serviceId    String?    @db.Char(36)
+  service      Service?   @relation(fields: [serviceId], references: [id], onDelete: SetNull)
   name         String     @db.VarChar(120)
   description  String     @default("") @db.VarChar(1000)
   /// the main photo: the first of `photos`, kept for lists and thumbnails
