@@ -3,6 +3,7 @@ import path from "node:path";
 import sharp from "sharp";
 import { Prisma, type Role } from "@/generated/prisma/client";
 import { defaultAlts, defaults, type SectionKey } from "@/lib/studio/defaults";
+import { imageKey } from "@/lib/images";
 import { allSections } from "@/lib/studio/fields";
 import { db } from "./db";
 import { log } from "./log";
@@ -12,7 +13,8 @@ import { seedUserSchema } from "./validate";
 
 async function siteImages() {
   const dir = path.join(process.cwd(), "public", "site");
-  const known = new Set((await db.media.findMany({ where: { uploaded: false }, select: { path: true } })).map((m) => m.path));
+  // by name: a picture moved to Cloudinary is known by its /site/… address as well
+  const known = new Set((await db.media.findMany({ where: { uploaded: false }, select: { path: true } })).map((m) => imageKey(m.path)));
   // on Vercel the pictures are served from its network and are not next to the server: they are listed from a computer once
   const fresh = (await readdir(dir).catch(() => [])).filter((f) => /^[a-z0-9-]+\.webp$/.test(f) && !known.has(`/site/${f}`));
   const data = await Promise.all(

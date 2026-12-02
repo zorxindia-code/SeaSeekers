@@ -2,13 +2,20 @@ import type { NextConfig } from "next";
 
 const dev = process.env.NODE_ENV === "development";
 
-// What a page may load: this site only. Scripts and styles may be inline, because the pages are prerendered and Next.js
-// writes its data into them; 'unsafe-eval' and the websocket are for `next dev`.
+// The pictures are kept in Cloudinary (src/lib/server/cloudinary.ts). Its account name is in every picture's address, so
+// it is no secret: the code in the browser gets it too, to know our pictures from any others. The key stays on the server.
+const cloud = (() => {
+  const name = URL.canParse(process.env.CLOUDINARY_URL ?? "") ? new URL(process.env.CLOUDINARY_URL!).hostname : "";
+  return /^[a-z0-9_-]+$/i.test(name) ? name : "";
+})();
+
+// What a page may load: this site only, and its pictures from Cloudinary. Scripts and styles may be inline, because the
+// pages are prerendered and Next.js writes its data into them; 'unsafe-eval' and the websocket are for `next dev`.
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  `img-src 'self' data: blob:${cloud ? " https://res.cloudinary.com" : ""}`,
   "font-src 'self'",
   `connect-src 'self'${dev ? " ws: wss:" : ""}`,
   "object-src 'none'",
@@ -39,13 +46,15 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // the cache of the last build keeps the old styles after globals.css has changed (Vercel keeps it between deployments)
   experimental: { turbopackFileSystemCacheForBuild: false },
+  env: { CLOUDINARY_CLOUD: cloud },
   images: {
     formats: ["image/webp"],
-    // nothing else goes through the image optimiser: no other sites, no API routes, no query strings
+    // nothing else goes through the image optimiser: no other sites or accounts, no API routes, no query strings
     localPatterns: [
       { pathname: "/site/**", search: "" },
       { pathname: "/media/**", search: "" },
     ],
+    remotePatterns: cloud ? [{ protocol: "https", hostname: "res.cloudinary.com", pathname: `/${cloud}/image/upload/**`, search: "" }] : [],
   },
   headers: async () => [
     { source: "/:path*", headers: security },

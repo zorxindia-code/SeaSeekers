@@ -4,8 +4,8 @@ import { AMENITY_ICONS } from "@/lib/amenities";
 import { BOAT_STATUSES } from "@/lib/boats";
 import { HOURS, MAX_GUESTS, STATUSES } from "@/lib/booking";
 import type { Field, Section } from "@/lib/studio/fields";
+import { IMAGE_SRC } from "@/lib/images";
 
-const IMAGE_PATH = /^\/(site|media)\/[a-z0-9-]+\.webp$/;
 const CONTROL = new RegExp("[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f]");
 
 const plain = (max: number, optional = false) =>
@@ -22,7 +22,7 @@ const safeUrl = (s: string) =>
   /^#[\w-]+$/.test(s) || /^\/(?![/\\])[^\s\\]*$/.test(s) || (/^(https?:|mailto:|tel:)\S+$/i.test(s) && URL.canParse(s));
 
 const uuidLike = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const imagePath = (optional = false) => z.string().refine((s) => (optional && s === "") || IMAGE_PATH.test(s), "Choose an image");
+const imagePath = (optional = false) => z.string().refine((s) => (optional && s === "") || IMAGE_SRC.test(s), "Choose an image");
 
 const slug = z
   .string()

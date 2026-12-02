@@ -9,8 +9,11 @@ import { del, get, put } from "@vercel/blob";
 import multer from "multer";
 import sharp, { type OutputInfo } from "sharp";
 import { ApiError } from "./api";
+import { destroyImage, inCloudinary, uploadImage } from "./cloudinary";
+import { log } from "./log";
 
-// On Vercel nothing can be kept on disk: uploads go to the Blob store connected to the project. Elsewhere: a folder.
+// Uploads go to Cloudinary when CLOUDINARY_URL is set (the address kept is then its own). Without it: on Vercel, where
+// nothing can be kept on disk, the Blob store connected to the project; elsewhere a folder. Both are served at /media/….
 const inBlob = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
 /** As the store was made. Visitors get the pictures from /media/…, so it can be private */
 const access = () => (process.env.BLOB_ACCESS === "public" ? ("public" as const) : ("private" as const));
@@ -78,7 +81,16 @@ export async function storeImage(bytes: Buffer) {
   } catch {
     throw new ApiError(415, "That file is not a picture we can read");
   }
-  const name = `${randomBytes(16).toString("hex")}.webp`;
+  const id = randomBytes(16).toString("hex");
+  if (inCloudinary()) {
+    try {
+      return await uploadImage(image.data, "media", id);
+    } catch (error) {
+      log.error({ err: error }, "cloudinary upload failed");
+      throw new ApiError(502, "The picture could not be saved in Cloudinary. Try again.");
+    }
+  }
+  const name = `${id}.webp`;
   if (inBlob()) await put(blobName(name), image.data, { access: access(), contentType: "image/webp", cacheControlMaxAge: 31536000 });
   else {
     if (process.env.VERCEL) throw new ApiError(503, "Connect a Blob store to the Vercel project to upload pictures");
@@ -89,6 +101,7 @@ export async function storeImage(bytes: Buffer) {
 }
 
 export async function removeImage(src: string) {
+  if (src.startsWith("https://")) return destroyImage(src);
   const name = path.posix.basename(src);
   if (!UPLOAD_NAME.test(name)) return;
   if (inBlob()) await del(blobName(name));

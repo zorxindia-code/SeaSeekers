@@ -3,6 +3,7 @@ import { cacheLife, cacheTag, revalidatePath, revalidateTag } from "next/cache";
 import { draftMode } from "next/headers";
 import { allSections, sectionByKey } from "@/lib/studio/fields";
 import { defaultAlts, defaults, type SectionKey, type Sections } from "@/lib/studio/defaults";
+import { imageKey } from "@/lib/images";
 import { db } from "./db";
 import { log } from "./log";
 import { getUser } from "./session";
@@ -61,7 +62,11 @@ async function readSite(drafts: boolean): Promise<Site> {
   const content = Object.fromEntries(allSections.map(({ key }) => [key, readSection(key as SectionKey, stored.get(key))]));
   return {
     content: content as Sections,
-    alts: { ...defaultAlts, ...Object.fromEntries(media.map((m) => [m.path, (drafts ? m.draftAlt : null) ?? m.alt])) },
+    // by address, and for a picture in Cloudinary by its /site/… address too: the code shows some of those from there
+    alts: {
+      ...defaultAlts,
+      ...Object.fromEntries(media.flatMap((m) => [...new Set([m.path, imageKey(m.path)])].map((p) => [p, (drafts ? m.draftAlt : null) ?? m.alt]))),
+    },
     hasBlog: posts.some((p) => (drafts ? (p.draft as PostData).live : p.publishedSlug !== null)),
     preview: drafts,
   };

@@ -1,3 +1,5 @@
+import { imageKey } from "@/lib/images";
+
 /**
  * The fleet showcase on the home page (sections/Explore, YachtShowcase): our own boats, seen clearly from outside,
  * one picture each, by the page it opens. That page starts on the same picture, so it can be carried across.
@@ -18,7 +20,10 @@ const BOAT = { "48 ft": ["y48-main", "y48-1", "y48-5", "y48-3", "y48-4", "y48-12
 export function fleetPhotos(slug: string, photos: string[]): string[] {
   const f = FLEET.find((x) => x.slug === slug);
   if (!f) return photos;
-  const boat = BOAT[f.yacht as keyof typeof BOAT].map((n) => `/site/${n}.webp`);
+  // a picture the service has (in Cloudinary) is shown from there rather than from /site/…, and only once
+  const saved = new Map(photos.map((p) => [imageKey(p), p]));
+  const at = (p: string) => saved.get(imageKey(p)) ?? p;
+  const boat = BOAT[f.yacht as keyof typeof BOAT].map((n) => at(`/site/${n}.webp`));
   const own = photos.filter((p) => OWN.test(p));
-  return [...new Set([f.photo, ...own, ...boat])].slice(0, 5);
+  return [...new Set([at(f.photo), ...own, ...boat])].slice(0, 5);
 }

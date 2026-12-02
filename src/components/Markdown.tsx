@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
+import { IMAGE_SRC } from "@/lib/images";
 
 // The small part of Markdown that blog posts use, turned into React elements: no HTML from the text ever reaches the page.
 // # to ###### heading (H1 to H6) · - list · 1. list · > quote · ![alt](/media/…) · **bold** · *italic* · [text](link)
@@ -29,7 +30,8 @@ function inline(text: string): ReactNode[] {
   return out;
 }
 
-const PICTURE = /^!\[([^\]]*)\]\((\/(?:site|media)\/[a-z0-9-]+\.webp)\)$/;
+// a picture of this website only (IMAGE_SRC): /site/…, /media/… or its address in Cloudinary
+const PICTURE = /^!\[([^\]]*)\]\(([^()\s]+)\)$/;
 
 function block(text: string, key: number): ReactNode {
   const lines = text.split("\n");
@@ -39,7 +41,7 @@ function block(text: string, key: number): ReactNode {
     return <H key={key}>{inline(heading[2])}</H>;
   }
   const picture = PICTURE.exec(text);
-  if (picture) return <Image key={key} src={picture[2]} alt={picture[1]} width={1600} height={1000} sizes="(min-width: 768px) 46rem, 100vw" />;
+  if (picture && IMAGE_SRC.test(picture[2])) return <Image key={key} src={picture[2]} alt={picture[1]} width={1600} height={1000} sizes="(min-width: 768px) 46rem, 100vw" />;
   if (lines.every((l) => /^[-*] /.test(l))) return <ul key={key}>{lines.map((l, i) => <li key={i}>{inline(l.slice(2))}</li>)}</ul>;
   if (lines.every((l) => /^\d+\. /.test(l))) return <ol key={key}>{lines.map((l, i) => <li key={i}>{inline(l.replace(/^\d+\. /, ""))}</li>)}</ol>;
   if (lines.every((l) => /^> ?/.test(l))) return <blockquote key={key}>{inline(lines.map((l) => l.replace(/^> ?/, "")).join(" "))}</blockquote>;
