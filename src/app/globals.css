@@ -754,48 +754,82 @@ html:active-view-transition-type(new-page)::view-transition-new(root) {
   border-radius: var(--radius-port);
 }
 
-/* ---- toasts and SweetAlert windows (lib/notify): the site's ivory, navy and gold; the studio's teal in /admin and /studio */
-.swal2-container {
-  z-index: 2147483000; /* above the header, the booking window and the studio's top bar */
+/* ---- toasts and question windows (lib/notify): native <dialog> and popover, in the top layer above everything */
+.ss-dialog {
+  margin: auto;
+  width: min(26rem, calc(100vw - 2rem));
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
   font-family: var(--font-sans);
+  animation: ss-in 0.14s ease-out;
 }
-.swal2-container.swal2-backdrop-show {
+.ss-dialog::backdrop {
   background: rgb(8 19 32 / 0.62);
+  animation: ss-in 0.14s ease-out;
 }
-/*
- * Questions fade in where they are, without SweetAlert's pop (grow to 1.05, then back) and its moving icons. Inside a
- * form window (a <dialog>) Chrome could leave a frame of that pop on the screen: a larger ghost of the question behind
- * it, and the backdrop not darkened. Toasts keep their slide.
- */
-.swal2-container:has(> .swal2-modal) {
-  transition: none;
+.ss-dialog.ss-out,
+.ss-dialog.ss-out::backdrop {
+  animation: ss-out 0.1s ease-in forwards;
 }
-.swal2-popup.swal2-modal.swal2-show {
-  animation: ss-question-in 0.14s ease-out;
-}
-.swal2-popup.swal2-modal.swal2-hide {
-  animation: ss-question-out 0.1s ease-in forwards;
-}
-.swal2-popup.swal2-modal .swal2-icon,
-.swal2-popup.swal2-modal .swal2-icon * {
-  animation: none !important;
-}
-@keyframes ss-question-in {
+@keyframes ss-in {
   from {
     opacity: 0;
   }
 }
-@keyframes ss-question-out {
+@keyframes ss-out {
   to {
     opacity: 0;
   }
 }
 .ss-popup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
   border-radius: 1.25rem;
   background: #fff;
   color: var(--color-ink);
   box-shadow: 0 30px 80px -30px rgb(8 19 32 / 0.6);
-  padding: 1.75rem 1.5rem 1.5rem;
+  padding: 2rem 1.5rem 1.5rem;
+}
+.ss-icon {
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ss-icon-big {
+  width: 5.25rem;
+  height: 5.25rem;
+  stroke-width: 1.1;
+  margin-bottom: 1.1rem;
+}
+.ss-icon-big path {
+  stroke-width: 1.6;
+}
+.ss-icon-small {
+  width: 1.5rem;
+  height: 1.5rem;
+  stroke-width: 1.7;
+}
+.ss-icon-warning {
+  color: #f0a865;
+}
+.ss-icon-question {
+  color: #87adbd;
+}
+.ss-icon-success {
+  color: #2e9a5d;
+}
+.ss-icon-error {
+  color: #c0392b;
+}
+.ss-icon-info {
+  color: #3c8dbc;
 }
 .ss-title {
   font-family: var(--font-serif);
@@ -808,11 +842,25 @@ html:has([data-studio]) .ss-title {
   font-weight: 400;
 }
 .ss-text {
+  margin-top: 0.75rem;
   font-size: 0.9375rem;
   line-height: 1.6;
   color: #5a5f67;
+  overflow-wrap: anywhere;
+}
+.ss-validation {
+  margin-top: 1rem;
+  width: 100%;
+  border-radius: 0.7rem;
+  padding: 0.6rem 0.8rem;
+  background: #fbeaea;
+  color: #8a1f1f;
+  font-size: 0.875rem;
 }
 .ss-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 0.6rem;
   margin-top: 1.4rem;
 }
@@ -820,11 +868,17 @@ html:has([data-studio]) .ss-title {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 0.5rem;
   border-radius: 9999px;
   padding: 0.65rem 1.4rem;
   font-size: 0.9rem;
   font-weight: 500;
+  cursor: pointer;
   transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+}
+.ss-btn:disabled {
+  cursor: default;
+  opacity: 0.7;
 }
 .ss-btn:focus-visible {
   outline: 2px solid var(--color-gold);
@@ -834,14 +888,14 @@ html:has([data-studio]) .ss-title {
   background: var(--color-navy-deep);
   color: #fff;
 }
-.ss-btn-confirm:hover {
+.ss-btn-confirm:hover:not(:disabled) {
   background: var(--color-navy);
 }
 .ss-btn-danger {
   background: #a52a2a;
   color: #fff;
 }
-.ss-btn-danger:hover {
+.ss-btn-danger:hover:not(:disabled) {
   background: #8a1f1f;
 }
 .ss-btn-cancel {
@@ -849,33 +903,125 @@ html:has([data-studio]) .ss-title {
   background: #fff;
   color: var(--color-ink);
 }
-.ss-btn-cancel:hover {
+.ss-btn-cancel:hover:not(:disabled) {
   border-color: var(--color-ink);
 }
-.ss-validation {
-  background: #fbeaea;
-  color: #8a1f1f;
-  font-size: 0.875rem;
+/* "Yes" while it is being done: a spinner before the words */
+.ss-btn.ss-loading::before {
+  content: "";
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 9999px;
+  border: 2px solid rgb(255 255 255 / 0.4);
+  border-top-color: #fff;
+  animation: ss-spin 0.7s linear infinite;
 }
-.ss-toast.swal2-toast {
-  border-radius: 0.95rem;
-  padding: 0.85rem 1rem;
-  box-shadow: 0 18px 45px -18px rgb(8 19 32 / 0.45);
-  border: 1px solid rgb(23 32 42 / 0.08);
-  max-width: min(24rem, calc(100vw - 2rem));
+@keyframes ss-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
-.ss-toast .ss-toast-title {
+
+/* toasts: a column in the top right corner */
+.ss-toasts {
+  position: fixed;
+  inset: 1rem 1rem auto auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.6rem;
+  width: min(24rem, calc(100vw - 2rem));
   font-family: var(--font-sans);
+}
+.ss-toasts:not(:popover-open) {
+  display: none;
+}
+.ss-toast {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 0.95rem;
+  border: 1px solid rgb(23 32 42 / 0.08);
+  background: #fff;
+  padding: 0.85rem 2.4rem 0.95rem 1rem;
+  box-shadow: 0 18px 45px -18px rgb(8 19 32 / 0.45);
+  animation: ss-toast-in 0.22s ease-out;
+}
+.ss-toast.ss-toast-out {
+  animation: ss-toast-out 0.18s ease-in forwards;
+}
+@keyframes ss-toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(1.5rem);
+  }
+}
+@keyframes ss-toast-out {
+  to {
+    opacity: 0;
+    transform: translateX(1.5rem);
+  }
+}
+.ss-toast-body {
+  min-width: 0;
+}
+.ss-toast-title {
   font-size: 0.9375rem;
   font-weight: 600;
+  line-height: 1.35;
   color: var(--color-ink);
 }
-.ss-toast .ss-toast-text {
+.ss-toast-text {
+  margin-top: 0.15rem;
   font-size: 0.8125rem;
+  line-height: 1.45;
   color: #5a5f67;
+  overflow-wrap: anywhere;
 }
-.ss-toast .swal2-timer-progress-bar {
+.ss-toast-close {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.55rem;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 9999px;
+  font-size: 1.2rem;
+  line-height: 1;
+  color: #5a5f67;
+  cursor: pointer;
+}
+.ss-toast-close:hover {
+  background: rgb(23 32 42 / 0.06);
+  color: var(--color-ink);
+}
+/* how long it stays: a thin bar that runs out */
+.ss-toast-bar {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 3px;
   background: var(--color-gold);
+  transform-origin: left;
+  animation: ss-run linear forwards;
+}
+@keyframes ss-run {
+  to {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ss-dialog,
+  .ss-dialog::backdrop,
+  .ss-toast {
+    animation: none;
+  }
 }
 
 /* ---- shimmer (components/Shimmer): a light that runs over the grey shapes while something loads */

@@ -23,9 +23,22 @@ const TIMEOUT = 8000; // ms before a search is given up
 
 type Row = { index: number; item: Value };
 type Found = { key: string; rows: Row[]; total: number; all: number; page: number; pages: number };
-type Draft = { offerPrice: string; offerUntil: string };
+/** `percent`: what is typed in the % box, only while it is being typed (otherwise it is worked out from the price) */
+type Draft = { offerPrice: string; offerUntil: string; percent?: string };
 
 const draftOf = (item: Value): Draft => ({ offerPrice: String(item.offerPrice ?? ""), offerUntil: String(item.offerUntil ?? "") });
+/** 20 from a usual price of 500 and an offer of 400; "" when it cannot be worked out */
+const percentOf = (usual: number, offer: string) => {
+  const n = Number(offer);
+  return offer && Number.isFinite(n) && n > 0 && n < usual ? String(Math.round((1 - n / usual) * 1000) / 10) : "";
+};
+/** The offer price for a discount: 20% off 500 is 400, rounded to whole dirhams; "" for no discount */
+const priceFor = (usual: number, percent: string) => {
+  const p = Number(percent);
+  return percent && Number.isFinite(p) && p > 0 && p < 100 ? String(Math.round(usual * (1 - p / 100))) : "";
+};
+const aed = new Intl.NumberFormat("en-US");
+
 /** Today in Dubai, YYYY-MM-DD */
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dubai" }).format(new Date());
 
@@ -89,7 +102,11 @@ export default function OfferManager({ initial }: { initial: Value }) {
 
   // ── offers ────────────────────────────────────────────────────────────────
   const draftAt = (i: number) => drafts[i] ?? draftOf(items[i]);
-  const changedAt = (i: number) => drafts[i] !== undefined && JSON.stringify(drafts[i]) !== JSON.stringify(draftOf(items[i]));
+  const changedAt = (i: number) => {
+    const d = drafts[i];
+    const saved = draftOf(items[i]);
+    return d !== undefined && (d.offerPrice.trim() !== saved.offerPrice || d.offerUntil !== saved.offerUntil);
+  };
   useLeaveGuard(Object.keys(drafts).some((i) => changedAt(Number(i))));
 
   const set = (i: number, d: Partial<Draft>) => setDrafts((all) => ({ ...all, [i]: { ...(all[i] ?? draftOf(items[i])), ...d } }));
@@ -194,12 +211,33 @@ export default function OfferManager({ initial }: { initial: Value }) {
                   </div>
 
                   <div className="flex flex-wrap items-end gap-3">
+                    <label className="w-28">
+                      <span className={LABEL}>Discount</span>
+                      <span className="relative mt-1.5 block">
+                        <input
+                          inputMode="decimal"
+                          value={d.percent ?? (price ? percentOf(price.value, d.offerPrice.trim()) : "")}
+                          // the % fills the offer price: 20% off AED 500 is AED 400
+                          onChange={(e) => {
+                            const percent = e.target.value.replace(/[^d.]/g, "");
+                            set(i, { percent, offerPrice: price ? priceFor(price.value, percent) : "" });
+                          }}
+                          onBlur={() => set(i, { percent: undefined })}
+                          placeholder={price ? "e.g. 20" : ""}
+                          disabled={!price || busy === i}
+                          aria-label="Discount in percent"
+                          className={`${INPUT} pr-8!`}
+                        />
+                        <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-(--mute)">%</span>
+                      </span>
+                    </label>
                     <label className="w-36">
                       <span className={LABEL}>Offer price (AED)</span>
                       <input
                         inputMode="numeric"
                         value={d.offerPrice}
-                        onChange={(e) => set(i, { offerPrice: e.target.value })}
+                        // the price fills the %: it is worked out from it while the % box is not being typed in
+                        onChange={(e) => set(i, { offerPrice: e.target.value, percent: undefined })}
                         placeholder={price ? "e.g. 399" : ""}
                         disabled={!price || busy === i}
                         aria-invalid={!!errors[i]}
@@ -226,6 +264,17 @@ export default function OfferManager({ initial }: { initial: Value }) {
                       </button>
                     )}
                   </div>
+                  {(() => {
+                    // what visitors will see, worked out as it is typed
+                    const typed = Number(d.offerPrice.trim());
+                    if (!price || !changedAt(i) || !d.offerPrice.trim() || !Number.isFinite(typed) || typed <= 0) return null;
+                    if (typed >= price.value) return <p className="text-[0.8125rem] text-[#a52a2a] lg:col-span-2">The offer must be lower than the usual price ({price.amount}).</p>;
+                    return (
+                      <p className="text-[0.875rem] lg:col-span-2">
+                        Visitors will see <strong>AED {aed.format(typed)}</strong> {price.per} <s className="text-(--mute)">{price.amount}</s>: they save AED {aed.format(price.value - typed)} ({percentOf(price.value, String(typed))}% off).
+                      </p>
+                    );
+                  })()}
                   {errors[i] && (
                     <div className="lg:col-span-2">
                       <Note text={errors[i]} bad />
