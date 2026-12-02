@@ -46,10 +46,17 @@ export function withItems(section: unknown, items: ServiceItem[]) {
  * Used inside a transaction.
  */
 export async function replaceServices(tx: Prisma.TransactionClient, items: ServiceItem[], by: string) {
-  const slugs = items.map((s) => s.slug);
-  await tx.service.deleteMany({ where: { slug: { notIn: slugs } } });
+  // what is there now, to write only what changed: moving one service or editing one no longer rewrites every row
+  const [rows, known] = await Promise.all([
+    tx.service.findMany({ include: { amenities: { orderBy: { sortOrder: "asc" }, select: { amenityId: true } } } }),
+    tx.amenity.findMany({ select: { id: true } }),
+  ]);
+  const amenities = new Set(known.map((a) => a.id));
+  const bySlug = new Map(rows.map((r) => [r.slug, r]));
+  const slugs = new Set(items.map((s) => s.slug));
+  const gone = rows.filter((r) => !slugs.has(r.slug)).map((r) => r.id);
+  if (gone.length) await tx.service.deleteMany({ where: { id: { in: gone } } });
 
-  const amenities = new Set((await tx.amenity.findMany({ select: { id: true } })).map((a) => a.id));
   for (const [sortOrder, s] of items.entries()) {
     const fields = {
       title: s.title,
@@ -62,12 +69,20 @@ export async function replaceServices(tx: Prisma.TransactionClient, items: Servi
       seoTitle: s.seoTitle ?? "",
       seoDescription: s.seoDescription ?? "",
       sortOrder,
-      updatedBy: by,
     };
-    const row = await tx.service.upsert({ where: { slug: s.slug }, create: { slug: s.slug, ...fields }, update: fields, select: { id: true } });
-    await tx.serviceAmenity.deleteMany({ where: { serviceId: row.id } });
-    const picked = (s.amenities ?? []).filter((id) => amenities.has(id));
-    if (picked.length)
-      await tx.serviceAmenity.createMany({ data: picked.map((amenityId, i) => ({ serviceId: row.id, amenityId, sortOrder: i })) });
+    const picked = [...new Set((s.amenities ?? []).filter((id) => amenities.has(id)))];
+    const links = picked.map((amenityId, i) => ({ amenityId, sortOrder: i }));
+    const row = bySlug.get(s.slug);
+    if (!row) {
+      await tx.service.create({ data: { slug: s.slug, ...fields, updatedBy: by, amenities: { create: links } } });
+      continue;
+    }
+    const fieldsChanged = (Object.keys(fields) as (keyof typeof fields)[]).some((k) => JSON.stringify(fields[k]) !== JSON.stringify(row[k]));
+    const amenitiesChanged = JSON.stringify(picked) !== JSON.stringify(row.amenities.map((a) => a.amenityId));
+    if (!fieldsChanged && !amenitiesChanged) continue; // nothing to write for this one
+    await tx.service.update({
+      where: { id: row.id },
+      data: { ...fields, updatedBy: by, ...(amenitiesChanged ? { amenities: { deleteMany: {}, create: links } } : {}) },
+    });
   }
 }

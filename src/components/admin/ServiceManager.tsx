@@ -60,9 +60,12 @@ async function boatsOf(slug: string) {
   const r = await send<BoatRow[]>("GET", `/api/studio/boats?service=${encodeURIComponent(slug)}`);
   return r.ok ? r.data : [];
 }
-/** The address of a service changed: its boats follow it. Returns how many failed. */
-async function moveBoats(from: string, to: string) {
-  const results = await Promise.all((await boatsOf(from)).map((b) => send("PATCH", `/api/studio/boats/${b.id}`, { serviceSlug: to })));
+/**
+ * The address of a service changed: its boats follow it. They are looked up before the save, because saving a new
+ * address makes a new service row and the old one's boats are left under no service. Returns how many failed.
+ */
+async function moveBoats(boats: BoatRow[], to: string) {
+  const results = await Promise.all(boats.map((b) => send("PATCH", `/api/studio/boats/${b.id}`, { serviceSlug: to })));
   return results.filter((r) => !r.ok).length;
 }
 
@@ -196,6 +199,8 @@ export default function ServiceManager({ fields, initial }: { fields: Field[]; i
       return;
     }
     setBusy(true);
+    const before = isNew ? slug : String(items[index].slug);
+    const moving = before !== slug ? await boatsOf(before) : []; // before the save: afterwards they are under no service
     const next = isNew ? [...items, item] : items.map((x, i) => (i === index ? item : x));
     const r = await publish(next);
     if (!r.ok) {
@@ -211,8 +216,7 @@ export default function ServiceManager({ fields, initial }: { fields: Field[]; i
     // its boats: those added in the form of a new service, or all of them when the address changed
     let boatsFailed = 0;
     if (isNew && pendingBoats.length) boatsFailed = await addPendingBoats(slug, pendingBoats);
-    const before = isNew ? slug : String(items[index].slug);
-    if (before !== slug) boatsFailed += await moveBoats(before, slug);
+    if (moving.length) boatsFailed += await moveBoats(moving, slug);
     setPendingBoats([]);
     setBusy(false);
     setEditing(null);
