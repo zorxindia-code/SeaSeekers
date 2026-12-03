@@ -12,6 +12,11 @@ import { heroFilm } from "@/lib/content";
 import { businessLd, faqLd, pageMetadata, websiteLd } from "@/lib/server/seo";
 import { getSite, type Site } from "@/lib/server/site";
 
+// getSite() checks for an editor's preview (draft cookie), which a client-side navigation here cannot know in advance:
+// the same reason as the other pages that read the site. The content itself is cached ("use cache" in getSite), so
+// the page still renders quickly; this only turns off the dev overlay's instant-navigation check.
+export const instant = false;
+
 export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata((await getSite()).content["home.seo"], "/");
 }

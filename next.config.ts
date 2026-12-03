@@ -36,6 +36,10 @@ const security = [
 
 // These files keep their names when they are exported again, so browsers check them again after a day
 const pictures = [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }];
+// The hero film (12-40 MB) is asked for as film.bin?v=<fingerprint of its index> (ScrollFilm): a new export is a new
+// address, so the browser and the CDN keep it for a year. Its small index is always checked again (a 304 when unchanged).
+const forever = [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }];
+const checked = [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }];
 
 const nextConfig: NextConfig = {
   // the Docker image runs the standalone server
@@ -66,6 +70,12 @@ const nextConfig: NextConfig = {
       ],
     },
     ...(dev ? [] : ["/hero/:path*", "/site/:path*"].map((source) => ({ source, headers: pictures }))),
+    ...(dev
+      ? []
+      : ["film", "preview"].flatMap((name) => [
+          { source: `/hero/:dir/${name}.bin`, headers: forever },
+          { source: `/hero/:dir/${name}.json`, headers: checked },
+        ])),
   ],
   redirects: async () => [{ source: "/services/page/1", destination: "/services", permanent: true }],
   turbopack: {

@@ -28,6 +28,13 @@ type FilmIndex = { codec: string; width: number; height: number; gop: number; or
 
 const pad = (n: number) => String(n).padStart(3, "0");
 
+/** A short fingerprint of a film's index: its .bin is asked for under it, so browsers may keep the .bin for a year */
+const fingerprint = (text: string) => {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(36);
+};
+
 /** The stills are every second frame: STEP in scripts/export-hero.mjs */
 const STILLS = 2;
 
@@ -155,7 +162,6 @@ export default function ScrollFilm({ frames, pace: givenPace, src, captions: giv
       if (rest !== was || speed > 0) dirty = true;
       if (dirty && visible) paint();
     };
-    gsap.ticker.add(tick);
 
     // ---- decoding: a window of frames around the playhead is kept decoded, mostly ahead of it
     const AHEAD = 11, BEHIND = 4;
@@ -368,7 +374,9 @@ export default function ScrollFilm({ frames, pace: givenPace, src, captions: giv
       const dir = portrait.matches ? src.sm : src.lg; // phones held upright: the 3:4 centre crop, which covers them
       /** Reads one version of the film; `open` gets its pieces before they are there, `each` is told of every one */
       const read = async (name: string, priority: RequestPriority, open: (f: NonNullable<typeof full>) => void, each: (i: number) => void) => {
-        const index: FilmIndex = await fetch(`${dir}/${name}.json`, { signal }).then((r) => r.json());
+        // the index is always checked with the server (a few KB, usually a 304); the film under its fingerprint never is
+        const text = await fetch(`${dir}/${name}.json`, { signal, cache: "no-cache" }).then((r) => r.text());
+        const index: FilmIndex = JSON.parse(text);
         const film = {
           units: new Array(frames) as Units,
           gop: index.gop,
@@ -376,7 +384,7 @@ export default function ScrollFilm({ frames, pace: givenPace, src, captions: giv
         };
         const { supported } = await VideoDecoder.isConfigSupported(film.config);
         if (!supported || index.order.length !== frames) throw new Error("not playable");
-        const body = (await fetch(`${dir}/${name}.bin`, { signal, priority })).body!.getReader();
+        const body = (await fetch(`${dir}/${name}.bin?v=${fingerprint(text)}`, { signal, priority })).body!.getReader();
         if (id !== batch) return null;
         open(film);
         let k = 0, filled = 0;
@@ -505,6 +513,8 @@ export default function ScrollFilm({ frames, pace: givenPace, src, captions: giv
     if (document.readyState === "complete") start();
     else START.forEach((e) => window.addEventListener(e, start, { passive: true }));
 
+    // only now: a sleeping ticker runs `tick` at once, and it uses everything defined above
+    gsap.ticker.add(tick);
     size();
     const ro = new ResizeObserver(size);
     ro.observe(canvas);
@@ -531,7 +541,11 @@ export default function ScrollFilm({ frames, pace: givenPace, src, captions: giv
 
     const caps = el.querySelectorAll<HTMLElement>(".sf-cap");
     if (reduce) {
-      caps.forEach((c, i) => (c.style.opacity = i === 0 && !hasIntro ? "1" : "0"));
+      caps.forEach((c, i) => {
+        const on = i === 0 && !hasIntro;
+        c.style.opacity = on ? "1" : "0";
+        c.style.visibility = on ? "visible" : "hidden";
+      });
       return () => {
         stop();
       };
@@ -576,13 +590,14 @@ export default function ScrollFilm({ frames, pace: givenPace, src, captions: giv
         0,
       );
 
-      // The words only fade in and out: the film is the one thing that moves
-      if (hasIntro) tl.to(".sf-intro", { opacity: 0, duration: 0.5 }, 0.1);
+      // The words only fade in and out: the film is the one thing that moves. autoAlpha: once faded out they are hidden,
+      // so the phone neither paints nor composites their large soft shadows over the film
+      if (hasIntro) tl.to(".sf-intro", { autoAlpha: 0, duration: 0.5 }, 0.1);
 
       // Captions: `from` / `to` are fractions of the film
       captions.forEach((c, i) => {
-        tl.fromTo(caps[i], { opacity: 0 }, { opacity: 1, duration: 0.5 }, c.from * total);
-        if (c.to < 1) tl.to(caps[i], { opacity: 0, duration: 0.4 }, c.to * total - 0.4);
+        tl.fromTo(caps[i], { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.5 }, c.from * total);
+        if (c.to < 1) tl.to(caps[i], { autoAlpha: 0, duration: 0.4 }, c.to * total - 0.4);
       });
       tl.set({}, {}, total);
     }, el);
@@ -614,13 +629,13 @@ export default function ScrollFilm({ frames, pace: givenPace, src, captions: giv
         {/* just enough shade for the menu and the words; the picture itself stays clear */}
         <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgb(0_0_0/0.45),transparent_24%,transparent_58%,rgb(0_0_0/0.5))]" />
 
-        {intro && <div className="sf-intro absolute inset-0">{intro}</div>}
+        {intro && <div className="sf-intro absolute inset-0 will-change-[opacity]">{intro}</div>}
 
         {captions.map((c, i) => (
           <div
             key={i}
-            className="sf-cap pointer-events-none absolute inset-0 flex items-center justify-center bg-[radial-gradient(ellipse_55%_38%_at_center,rgb(4_22_30/0.5),transparent)] px-4 text-center"
-            style={{ opacity: 0 }}
+            className="sf-cap pointer-events-none absolute inset-0 flex will-change-[opacity] items-center justify-center bg-[radial-gradient(ellipse_55%_38%_at_center,rgb(4_22_30/0.5),transparent)] px-4 text-center"
+            style={{ opacity: 0, visibility: "hidden" }}
           >
             <p className="serif text-[clamp(2.4rem,min(9.5vw,11svh),5.75rem)] leading-[1.05] [text-shadow:0_2px_30px_rgb(0_0_0/0.45)]">
               {c.lines[0]}
