@@ -18,7 +18,7 @@ const PER_DAY = 20;
 /** Without the letters and digits that are easily mixed up */
 const LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const newRef = () => `SS-${Array.from({ length: 6 }, () => LETTERS[randomInt(LETTERS.length)]).join("")}`;
-log
+
 
 /** The booking form of a service: kept for the studio, and answered with the WhatsApp chat to go on in */
 export const POST = openRoute(async (request) => {
