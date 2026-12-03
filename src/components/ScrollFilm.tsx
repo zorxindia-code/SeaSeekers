@@ -34,6 +34,9 @@ const STILLS = 2;
 /** Screens no wider than the 3:4 crop, so it covers them at full source height */
 const PORTRAIT = "(max-width: 767px) and (max-aspect-ratio: 3/4)";
 
+/** Size of the full film in each folder (scripts/export-hero-film.mjs, PORTRAIT in scripts/hero-look.mjs) */
+const FILM = { lg: { w: 1920, h: 1080 }, sm: { w: 810, h: 1080 } };
+
 /**
  * Scroll-scrubbed film drawn to a canvas, so the camera moves exactly with the scroll in both directions (smooth on
  * iOS too, unlike seeking a <video>). The frames come from the device's video decoder through WebCodecs, which costs
@@ -79,9 +82,11 @@ export default function ScrollFilm({ frames, pace: givenPace, src, captions: giv
     let lastF = 0;
     let rest = 1; // 0 while moving → 1 once still
     const size = () => {
-      // never more pixels than the film has: the browser scales the finished picture up for free
+      // never more pixels than the film has: the browser scales the finished picture up for free. On phones a canvas at
+      // the screen's own density would be 2-3x the film's pixels, filled every frame for no extra sharpness
       const cw = canvas.clientWidth, ch = canvas.clientHeight;
-      const scale = upright() ? Math.min(window.devicePixelRatio || 1, 2, 1920 / cw) : Math.min(window.devicePixelRatio || 1, 1920 / cw, 1080 / ch);
+      const film = upright() ? FILM.sm : FILM.lg;
+      const scale = Math.min(window.devicePixelRatio || 1, film.w / cw, film.h / ch);
       const w = Math.round(cw * scale), h = Math.round(ch * scale);
       if (w === canvas.width && h === canvas.height) return; // setting it clears the picture
       canvas.width = w;
@@ -140,7 +145,7 @@ export default function ScrollFilm({ frames, pace: givenPace, src, captions: giv
         slowFor = 0;
         pump();
       }
-      lead = Math.min(24, Math.round(speed * 4));
+      lead = Math.min(upright() ? 14 : 24, Math.round(speed * 4)); // phones: fewer decoded frames held in graphics memory
       copySome(Math.ceil(speed) + 1);
       const was = rest;
       // quick moves need no in-between pictures; they would only blur
@@ -395,28 +400,11 @@ export default function ScrollFilm({ frames, pace: givenPace, src, captions: giv
           }
         }
       };
-      try {
-        await read(
-          "preview",
-          "auto",
-          (film) => {
-            bitmaps.forEach((img) => img.close());
-            bitmaps = new Map();
-            ({ units, gop, config } = film);
-          },
-          (i) => {
-            if (units && (!bitmaps.size || inWindow(i))) work();
-          },
-        );
-      } catch {
-        if (id === batch && !units) loadStills();
-        return;
-      }
-      if (id !== batch || !units || thrifty) return;
       let asked = false;
+      let lightSize = { w: Infinity, h: Infinity };
       upgrade = async () => {
         // the light version is as sharp as a canvas of its own size can show: the full one only for a larger one
-        if (asked || id !== batch || canvas.width * canvas.height <= 1344 * 756) return;
+        if (asked || thrifty || id !== batch || !units || Math.max(canvas.width / lightSize.w, canvas.height / lightSize.h) <= 1.05) return;
         asked = true;
         try {
           const film = await read("film", "low", () => {}, () => {});
@@ -427,7 +415,25 @@ export default function ScrollFilm({ frames, pace: givenPace, src, captions: giv
           // the light version plays on
         }
       };
-      upgrade();
+      try {
+        await read(
+          "preview",
+          "auto",
+          (film) => {
+            bitmaps.forEach((img) => img.close());
+            bitmaps = new Map();
+            ({ units, gop, config } = film);
+            lightSize = { w: film.config.codedWidth!, h: film.config.codedHeight! };
+            // the full film downloads alongside (at low priority), not after: the soft light version shows for less time
+            upgrade();
+          },
+          (i) => {
+            if (units && (!bitmaps.size || inWindow(i))) work();
+          },
+        );
+      } catch {
+        if (id === batch && !units) loadStills();
+      }
     };
     let upgrade: () => void = () => {};
 

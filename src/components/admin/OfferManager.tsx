@@ -219,7 +219,7 @@ export default function OfferManager({ initial }: { initial: Value }) {
                           value={d.percent ?? (price ? percentOf(price.value, d.offerPrice.trim()) : "")}
                           // the % fills the offer price: 20% off AED 500 is AED 400
                           onChange={(e) => {
-                            const percent = e.target.value.replace(/[^d.]/g, "");
+                            const percent = e.target.value.replace(/[^\d.]/g, ""); // digits and a dot only
                             set(i, { percent, offerPrice: price ? priceFor(price.value, percent) : "" });
                           }}
                           onBlur={() => set(i, { percent: undefined })}
