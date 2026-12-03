@@ -11,7 +11,7 @@ import { CardSkeleton } from "@/components/studio/ItemCard";
 import Pager from "@/components/studio/Pager";
 import { Badge, CARD, Icon, INPUT, LABEL, LINE, NAVY, Note, useLeaveGuard } from "@/components/studio/ui";
 
-// The Offers page: every service in a row, with its price and the offer on it (a lower price and its last day).
+// The Offers page: every service in a row, with its price and the offer on it (a lower price, its first and last day).
 // The list is searched and cut into pages on the server (/api/studio/services, the same as the Services page): typing
 // waits until the keys stop (debounce), a newer search aborts the one on its way, and a slow one is given up.
 // Saving one row puts the whole list of services on the website at once, like the Services page does.
@@ -24,9 +24,14 @@ const TIMEOUT = 8000; // ms before a search is given up
 type Row = { index: number; item: Value };
 type Found = { key: string; rows: Row[]; total: number; all: number; page: number; pages: number };
 /** `percent`: what is typed in the % box, only while it is being typed (otherwise it is worked out from the price) */
-type Draft = { offerPrice: string; offerUntil: string; percent?: string };
+type Draft = { offerPrice: string; offerFrom: string; offerUntil: string; percent?: string };
 
-const draftOf = (item: Value): Draft => ({ offerPrice: String(item.offerPrice ?? ""), offerUntil: String(item.offerUntil ?? "") });
+const draftOf = (item: Value): Draft => ({
+  offerPrice: String(item.offerPrice ?? ""),
+  offerFrom: String(item.offerFrom ?? ""),
+  offerUntil: String(item.offerUntil ?? ""),
+});
+const dayName = (ymd: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${ymd}T00:00:00Z`));
 /** 20 from a usual price of 500 and an offer of 400; "" when it cannot be worked out */
 const percentOf = (usual: number, offer: string) => {
   const n = Number(offer);
@@ -105,7 +110,7 @@ export default function OfferManager({ initial }: { initial: Value }) {
   const changedAt = (i: number) => {
     const d = drafts[i];
     const saved = draftOf(items[i]);
-    return d !== undefined && (d.offerPrice.trim() !== saved.offerPrice || d.offerUntil !== saved.offerUntil);
+    return d !== undefined && (d.offerPrice.trim() !== saved.offerPrice || d.offerFrom !== saved.offerFrom || d.offerUntil !== saved.offerUntil);
   };
   useLeaveGuard(Object.keys(drafts).some((i) => changedAt(Number(i))));
 
@@ -123,15 +128,16 @@ export default function OfferManager({ initial }: { initial: Value }) {
       router.refresh();
     } else {
       const f = r.fields ?? {};
-      setErrors((e) => ({ ...e, [i]: f[`items.${i}.offerPrice`] ?? f[`items.${i}.offerUntil`] ?? r.error }));
+      setErrors((e) => ({ ...e, [i]: f[`items.${i}.offerPrice`] ?? f[`items.${i}.offerFrom`] ?? f[`items.${i}.offerUntil`] ?? r.error }));
     }
     return r;
   };
 
   const save = async (i: number) => {
     const d = draftAt(i);
-    const clean = { offerPrice: d.offerPrice.trim(), offerUntil: d.offerUntil };
-    if (clean.offerUntil && !clean.offerPrice) return setErrors((e) => ({ ...e, [i]: "Add the offer price, or clear the date" }));
+    const clean = { offerPrice: d.offerPrice.trim(), offerFrom: d.offerFrom, offerUntil: d.offerUntil };
+    if ((clean.offerFrom || clean.offerUntil) && !clean.offerPrice) return setErrors((e) => ({ ...e, [i]: "Add the offer price, or clear the dates" }));
+    if (clean.offerFrom && clean.offerUntil && clean.offerFrom > clean.offerUntil) return setErrors((e) => ({ ...e, [i]: "The offer starts after it ends" }));
     setBusy(i);
     const r = await publish(i, clean);
     setBusy(null);
@@ -145,7 +151,7 @@ export default function OfferManager({ initial }: { initial: Value }) {
       text: `“${items[i].title}” will show its usual price again.`,
       confirm: "Yes, remove it",
       danger: true,
-      run: () => publish(i, { offerPrice: "", offerUntil: "" }),
+      run: () => publish(i, { offerPrice: "", offerFrom: "", offerUntil: "" }),
     });
     setBusy(null);
     if (done) toast.success(`Offer removed from “${items[i].title}”`);
@@ -192,8 +198,9 @@ export default function OfferManager({ initial }: { initial: Value }) {
               const item = items[i] ?? rows.find((r) => r.index === i)!.item; // the list as saved here is the newest
               const d = draftAt(i);
               const price = priceOf({ price: String(item.price ?? ""), priceUnit: String(item.priceUnit ?? "hour") });
-              const saved = offerOf({ price: String(item.price ?? ""), priceUnit: String(item.priceUnit ?? "hour"), offerPrice: String(item.offerPrice ?? ""), offerUntil: String(item.offerUntil ?? "") });
+              const saved = offerOf({ price: String(item.price ?? ""), priceUnit: String(item.priceUnit ?? "hour"), offerPrice: String(item.offerPrice ?? ""), offerFrom: String(item.offerFrom ?? ""), offerUntil: String(item.offerUntil ?? "") });
               const ended = saved?.until && saved.until < now;
+              const waiting = saved?.from && saved.from > now; // saved, not on the website until its first day
               const photo = (item.photos as string[])[0];
               return (
                 <li key={`${i}-${item.slug}`} className={`${CARD} grid gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end`}>
@@ -204,7 +211,14 @@ export default function OfferManager({ initial }: { initial: Value }) {
                     <div className="min-w-0">
                       <p className="flex flex-wrap items-center gap-2">
                         <span className="truncate font-medium">{String(item.title)}</span>
-                        {saved && (ended ? <Badge tone="calm">Ended</Badge> : <Badge tone="good">Offer on · {saved.off}% off</Badge>)}
+                        {saved &&
+                          (ended ? (
+                            <Badge tone="calm">Ended</Badge>
+                          ) : waiting ? (
+                            <Badge tone="calm">Starts {dayName(saved.from)} · {saved.off}% off</Badge>
+                          ) : (
+                            <Badge tone="good">Offer on · {saved.off}% off</Badge>
+                          ))}
                       </p>
                       <p className="mt-0.5 text-[0.8125rem] text-(--mute)">{price ? `Usual price ${price.amount} ${price.per}` : "No price: add one on the Services page first"}</p>
                     </div>
@@ -245,11 +259,23 @@ export default function OfferManager({ initial }: { initial: Value }) {
                       />
                     </label>
                     <label className="w-44">
+                      <span className={LABEL}>Starts on (optional)</span>
+                      <input
+                        type="date"
+                        value={d.offerFrom}
+                        min={now}
+                        max={d.offerUntil || undefined}
+                        onChange={(e) => set(i, { offerFrom: e.target.value })}
+                        disabled={!price || busy === i}
+                        className={`${INPUT} mt-1.5`}
+                      />
+                    </label>
+                    <label className="w-44">
                       <span className={LABEL}>Ends on (optional)</span>
                       <input
                         type="date"
                         value={d.offerUntil}
-                        min={now}
+                        min={d.offerFrom && d.offerFrom > now ? d.offerFrom : now}
                         onChange={(e) => set(i, { offerUntil: e.target.value })}
                         disabled={!price || busy === i}
                         className={`${INPUT} mt-1.5`}
@@ -271,7 +297,9 @@ export default function OfferManager({ initial }: { initial: Value }) {
                     if (typed >= price.value) return <p className="text-[0.8125rem] text-[#a52a2a] lg:col-span-2">The offer must be lower than the usual price ({price.amount}).</p>;
                     return (
                       <p className="text-[0.875rem] lg:col-span-2">
-                        Visitors will see <strong>AED {aed.format(typed)}</strong> {price.per} <s className="text-(--mute)">{price.amount}</s>: they save AED {aed.format(price.value - typed)} ({percentOf(price.value, String(typed))}% off).
+                        Visitors will see <strong>AED {aed.format(typed)}</strong> {price.per} <s className="text-(--mute)">{price.amount}</s>: they save AED {aed.format(price.value - typed)} ({percentOf(price.value, String(typed))}% off)
+                        {d.offerFrom && d.offerFrom > now ? `, from ${dayName(d.offerFrom)}` : ""}
+                        {d.offerUntil ? ` until ${dayName(d.offerUntil)}` : ""}.
                       </p>
                     );
                   })()}

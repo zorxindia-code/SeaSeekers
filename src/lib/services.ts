@@ -185,15 +185,22 @@ export function priceOf({ price, priceUnit }: Pick<Service, "price" | "priceUnit
 }
 
 /**
- * The offer of a service: its lower price, the usual one to cross out, and its last day (YYYY-MM-DD, "" = no end).
- * null without an offer. Whether the last day has passed is checked where it is shown (OfferPrice), since the pages
- * are kept until something is published.
+ * The offer of a service: its lower price, the usual one to cross out, its first and last day (YYYY-MM-DD, "" = no
+ * start / no end). null without an offer. Whether today lies between them is checked where it is shown (OfferPrice),
+ * since the pages are kept until something is published.
  */
-export function offerOf(s: Pick<Service, "price" | "priceUnit" | "offerPrice" | "offerUntil">) {
+export function offerOf(s: Pick<Service, "price" | "priceUnit" | "offerPrice" | "offerUntil"> & { offerFrom?: string }) {
   const usual = priceOf(s);
   const offer = priceOf({ price: s.offerPrice ?? "", priceUnit: s.priceUnit });
   if (!usual || !offer || offer.value >= usual.value) return null;
-  return { amount: offer.amount, was: usual.amount, per: usual.per, until: s.offerUntil ?? "", off: Math.round((1 - offer.value / usual.value) * 100) };
+  return {
+    amount: offer.amount,
+    was: usual.amount,
+    per: usual.per,
+    from: s.offerFrom ?? "",
+    until: s.offerUntil ?? "",
+    off: Math.round((1 - offer.value / usual.value) * 100),
+  };
 }
 
 export const servicesOf = (site: Site): Service[] => site.content["services.items"].items;

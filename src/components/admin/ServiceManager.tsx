@@ -24,7 +24,7 @@ const PER_PAGE = 8; // the same as the search API
 const SEO_ONLY = new Set(["seoTitle", "seoDescription"]);
 /** Not in the form: the address (slug) of a new service is made from its name, and an existing one keeps its own */
 /** The offer is set on the Offers page; saving the form keeps it as it is */
-const HIDDEN = new Set([...SEO_ONLY, "slug", "offerPrice", "offerUntil"]);
+const HIDDEN = new Set([...SEO_ONLY, "slug", "offerPrice", "offerFrom", "offerUntil"]);
 const WAIT = 350; // ms after the last key press before searching
 const TIMEOUT = 8000; // ms before a search is given up
 

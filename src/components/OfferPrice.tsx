@@ -13,13 +13,14 @@ const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dubai" })
 const dayName = (ymd: string) =>
   new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${ymd}T00:00:00Z`));
 
-type Props = { service: Pick<Service, "price" | "priceUnit" | "offerPrice" | "offerUntil">; size?: "page" | "card" };
+type Props = { service: Pick<Service, "price" | "priceUnit" | "offerPrice" | "offerUntil" | "offerFrom">; size?: "page" | "card" };
 
 export default function OfferPrice({ service, size = "page" }: Props) {
   const offer = offerOf(service);
-  // on the server and while the page starts: as published; then the browser's own date decides
+  // on the server and while the page starts: as published, except that an offer with a first day waits for the
+  // browser's date (better the usual price a moment longer than an offer shown before it starts)
   const now = useSyncExternalStore(noChanges, today, () => "");
-  const live = offer && (!offer.until || !now || now <= offer.until);
+  const live = offer && (now ? (!offer.from || now >= offer.from) && (!offer.until || now <= offer.until) : !offer.from);
   const page = size === "page";
 
   if (!live) {

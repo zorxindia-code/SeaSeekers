@@ -254,6 +254,7 @@ export const pages: Page[] = [
               text("price", "Price (AED)", { max: 12, optional: true, hint: "A number, like 450. Empty: no price is shown, visitors ask for it." }),
               options("priceUnit", "Price unit", PRICE_UNITS, "What the price is for: AED 450 per hour."),
               text("offerPrice", "Offer price (AED)", { max: 12, optional: true, hint: "Lower than the price, like 399. Shown with the price crossed out. Empty: no offer." }),
+              { key: "offerFrom", label: "Offer starts on", type: "date", optional: true, hint: "The first day of the offer; it is hidden before it. Empty: from now." },
               { key: "offerUntil", label: "Offer ends on", type: "date", optional: true, hint: "The last day of the offer; it is hidden after it. Empty: until you remove it." },
               text("seoTitle", "Page title", { max: 120, optional: true, hint: "For Google. Empty: made from the name." }),
               area("seoDescription", "Meta description", { max: 320, optional: true, hint: "For Google. Empty: made from the summary." }),

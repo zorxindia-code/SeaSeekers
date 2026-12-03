@@ -14,7 +14,7 @@ export default async function Offers() {
     <>
       <Heading
         title="Offers"
-        text="Give a service a lower price for a while. Its page and card show the offer with the usual price crossed out, and hide it after the last day. Changes are live as soon as you save."
+        text="Give a service a lower price for a while. Its page and card show the offer with the usual price crossed out from its first day, and hide it after the last day. Changes are live as soon as you save."
       />
       <OfferManager initial={sections["services.items"].value} />
     </>

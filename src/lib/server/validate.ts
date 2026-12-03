@@ -66,12 +66,13 @@ function fieldSchema(f: Field): z.ZodType {
       if (!f.of!.some((x) => x.key === "slug")) return list;
       return list.superRefine((rows, ctx) => {
         const seen = new Set<unknown>();
-        rows.forEach(({ slug, price, offerPrice }, i) => {
+        rows.forEach(({ slug, price, offerPrice, offerFrom, offerUntil }, i) => {
           if (seen.has(slug)) ctx.addIssue({ code: "custom", path: [i, "slug"], message: "Another one has this address" });
           seen.add(slug);
           // an offer is a lower price than the usual one
           if (offerPrice && !price) ctx.addIssue({ code: "custom", path: [i, "offerPrice"], message: "Add the usual price first" });
           else if (offerPrice && Number(offerPrice) >= Number(price)) ctx.addIssue({ code: "custom", path: [i, "offerPrice"], message: "Must be lower than the price" });
+          if (offerFrom && offerUntil && offerFrom > offerUntil) ctx.addIssue({ code: "custom", path: [i, "offerFrom"], message: "Starts after it ends" });
         });
       });
     }
