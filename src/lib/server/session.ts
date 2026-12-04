@@ -7,6 +7,7 @@ import { connection } from "next/server";
 import { cache } from "react";
 import type { Role } from "@/generated/prisma/client";
 import { db } from "./db";
+import { log } from "./log";
 import { COOKIE, signSession, verifyToken } from "./jwt";
 import { refreshSession, sessionTag, STUDIO_TAG } from "./refresh";
 
@@ -83,7 +84,7 @@ const readSession = cache(async () => {
   // written in the background: the page does not wait a round trip to the database for it
   if (lastSeen + TOUCH <= now) {
     touched.set(id, now);
-    void db.session.updateMany({ where: { id }, data: { lastSeenAt: new Date(now) } }).catch(() => {});
+    void db.session.updateMany({ where: { id }, data: { lastSeenAt: new Date(now) } }).catch((err) => log.warn({ err }, "could not write when a session was last seen"));
   }
   const { user } = session;
   return { id, user: { id: user.id, name: user.name, email: user.email, role: user.role } satisfies SessionUser };

@@ -122,7 +122,8 @@ export async function publishedPosts(): Promise<PublicPost[]> {
       if (!post.success || !row.publishedAt) return [];
       return [{ ...post.data, publishedAt: row.publishedAt.toISOString() }];
     });
-  } catch {
+  } catch (error) {
+    log.warn({ err: error }, "database not reachable: showing no blog posts");
     cacheLife(RETRY);
     return [];
   }
