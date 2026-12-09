@@ -1,10 +1,10 @@
 // What can be edited in the SEO studio. The forms and the server-side validation are both built from this list.
-
+import { MAX_GUESTS } from "@/lib/booking";
 
 export type Field = {
   key: string;
   label: string;
-  type: "text" | "area" | "url" | "image" | "strings" | "images" | "list" | "select" | "check" | "amenities" | "date";
+  type: "text" | "area" | "url" | "image" | "strings" | "images" | "list" | "select" | "check" | "amenities" | "captain" | "date";
   hint?: string;
   optional?: boolean;
   /** characters, for text and for each line of `strings` */
@@ -54,6 +54,12 @@ export const PRICE_UNITS: [string, string][] = [
   ["trip", "per trip"],
   ["day", "per day"],
 ];
+
+/** How many guests a service takes at most: "" (not shown), then 1 to MAX_GUESTS */
+export const GUESTS: [string, string][] = [["", "Not shown"], ...Array.from({ length: MAX_GUESTS }, (_, i): [string, string] => [String(i + 1), `Up to ${i + 1}`])];
+
+/** How many crew a service has besides its captain: "" (not shown), then 1 to 10 */
+export const CREW: [string, string][] = [["", "Not shown"], ...Array.from({ length: 10 }, (_, i): [string, string] => [String(i + 1), `${i + 1} crew`])];
 
 /** Every tag a text may have */
 const TAGS = ["h1", "h2", "h3", "h4", "h5", "h6", "p", "div"].map((t): [string, string] => [t, t === "p" ? "P (paragraph)" : t === "div" ? "Div (no meaning)" : t.toUpperCase()]);
@@ -242,17 +248,37 @@ export const pages: Page[] = [
               area("summary", "Summary", { max: 300, hint: "On the card, and under the heading of its page." }),
               { key: "body", label: "Paragraphs", type: "strings", max: 1000, minItems: 1, maxItems: 8 },
               { key: "points", label: "Points", type: "strings", max: 100, minItems: 0, maxItems: 12 },
+              { key: "captain", label: "Captain", type: "captain", optional: true, hint: "Add captains on the Captains page, then pick one here." },
+              options("crew", "Crew", CREW, "How many crew besides the captain."),
+              options("guests", "Guests", GUESTS, "How many guests at most."),
               {
                 key: "amenities",
-                label: "Amenities",
+                label: "Inclusions",
                 type: "amenities",
                 optional: true,
-                maxItems: 12,
-                hint: "Pick what this service provides on board, from the list or a new one. Shown as cards on its page.",
+                maxItems: 20,
+                hint: "What is included on board (soft drinks, water, towels, ice, BBQ…): pick from the list or add a new one. Shown as cards on its page.",
               },
               { key: "photos", label: "Photos", type: "images", minItems: 1, maxItems: 5, hint: "The first one is on the card." },
               text("price", "Price (AED)", { max: 12, optional: true, hint: "A number, like 450. Empty: no price is shown, visitors ask for it." }),
               options("priceUnit", "Price unit", PRICE_UNITS, "What the price is for: AED 450 per hour."),
+              text("fullDayPrice", "Full day price (AED)", { max: 12, optional: true, hint: "A number, like 8000. Empty: not shown." }),
+              list("extras", "Extras", "Extra", [text("title", "Name", { max: 80, hint: "Like Jet ski (1 hour)" }), text("price", "Price (AED)", { max: 12, hint: "A number, like 500" })], {
+                optional: true,
+                minItems: 0,
+                maxItems: 20,
+              }),
+              list(
+                "routes",
+                "Routes",
+                "Route",
+                [
+                  text("title", "Trip", { max: 60, hint: "Like 2 hour trip. Two routes with the same name are shown as choices (“or”)." }),
+                  { key: "stops", label: "Places on the way", type: "strings", max: 80, minItems: 1, maxItems: 20 },
+                ],
+                { optional: true, minItems: 0, maxItems: 12 },
+              ),
+              { key: "safety", label: "Safety equipment", type: "strings", optional: true, max: 120, minItems: 0, maxItems: 12, hint: "Like Life jackets for everyone on board, kids too." },
               text("offerPrice", "Offer price (AED)", { max: 12, optional: true, hint: "Lower than the price, like 399. Shown with the price crossed out. Empty: no offer." }),
               { key: "offerFrom", label: "Offer starts on", type: "date", optional: true, hint: "The first day of the offer; it is hidden before it. Empty: from now." },
               { key: "offerUntil", label: "Offer ends on", type: "date", optional: true, hint: "The last day of the offer; it is hidden after it. Empty: until you remove it." },

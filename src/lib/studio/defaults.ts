@@ -8,6 +8,18 @@ const plain = { highlight: "", ...look };
 const texts = { bodyTag: "" };
 const items = { itemTag: "" };
 
+/** The details of a service (guests, captain and crew, extras, routes, safety): none in the starting text */
+const details = {
+  guests: "",
+  /** the id of a captain of the Captains page, or "" */
+  captain: "",
+  crew: "",
+  fullDayPrice: "",
+  extras: [] as { title: string; price: string }[],
+  routes: [] as { title: string; stops: string[] }[],
+  safety: [] as string[],
+};
+
 const opener = c.tours.find((t) => t.name === "Skyline")!;
 
 export const defaults = {
@@ -100,7 +112,7 @@ export const defaults = {
   "services.intro": { title: servicesPage.title, ...plain, ...texts, body: servicesPage.body, image: servicesPage.image },
   "services.items": {
     ...items,
-    items: services.map(({ yacht = "", ...s }) => ({ ...s, yacht, amenities: [] as string[], price: "", priceUnit: "hour", offerPrice: "", offerFrom: "", offerUntil: "", seoTitle: "", seoDescription: "" })),
+    items: services.map(({ yacht = "", ...s }) => ({ ...s, yacht, amenities: [] as string[], price: "", priceUnit: "hour", ...details, offerPrice: "", offerFrom: "", offerUntil: "", seoTitle: "", seoDescription: "" })),
   },
   "blog.seo": {
     title: "Yacht Charter Blog: Dubai Guides | Sea Seakers",

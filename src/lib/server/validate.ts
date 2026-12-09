@@ -31,6 +31,9 @@ const slug = z
   .max(80, "Keep it under 80 characters")
   .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Small letters, numbers and single dashes only");
 
+/** Text fields that hold a whole number (or "" when not given) */
+const NUMBERS = new Set(["price", "offerPrice", "fullDayPrice"]);
+
 function items<T extends z.ZodType>(f: Field, item: T) {
   const min = f.minItems ?? 0;
   const max = f.maxItems ?? 50;
@@ -44,8 +47,8 @@ function fieldSchema(f: Field): z.ZodType {
       return f.key === "focus"
         ? oneLine(20, true).refine((s) => !s || /^\d{1,3}% \d{1,3}%$/.test(s), "Write it like 54% 55%")
         : f.key === "highlight" ? oneLine(f.max ?? 160, true).default("")
-        : f.key === "price" || f.key === "offerPrice" // added later: services saved before have none
-          ? oneLine(f.max ?? 12, true)
+        : NUMBERS.has(f.key) // added later: services saved before have none
+          ? oneLine(f.max ?? 12, f.optional)
               .refine((s) => !s || /^\d{1,7}$/.test(s.replace(/[,\s]/g, "")), "A number only, like 450")
               .transform((s) => s.replace(/[,\s]/g, ""))
               .default("")
@@ -57,7 +60,8 @@ function fieldSchema(f: Field): z.ZodType {
     case "image":
       return imagePath(f.optional);
     case "strings":
-      return items(f, plain(f.max ?? 1200));
+      // an optional list of lines was added later: what was saved before has none
+      return f.optional ? items(f, plain(f.max ?? 1200)).default([]) : items(f, plain(f.max ?? 1200));
     case "images":
       return items(f, imagePath());
     case "list": {
@@ -82,6 +86,10 @@ function fieldSchema(f: Field): z.ZodType {
         (v) => (Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === "string" && uuidLike.test(x)))] : []),
         z.array(z.string()).max(f.maxItems ?? 20, `At most ${f.maxItems ?? 20}`),
       );
+    case "captain":
+      // the id of the captain a service picked, or "" for none; anything else (added later, so text saved before has
+      // none) is read as none. One that was deleted is dropped when the service is saved (service-table.ts).
+      return z.preprocess((v) => (typeof v === "string" && uuidLike.test(v) ? v : ""), z.string());
     // added later: text saved before that does not have them
     // A value that is not one of the choices (empty, null, an old choice) is read as the first one: that is the
     // choice the form's dropdown shows for it, so saving never fails over something the editor cannot see
@@ -170,6 +178,18 @@ export const amenitySchema = z.strictObject({
   text: oneLine(120, true).default(""),
 });
 export const amenityPatchSchema = amenitySchema
+  .extend({ sortOrder: z.number().int().min(0).max(10_000) })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, "Nothing to change");
+
+/** A captain a service can pick. The phone is for the team only. */
+export const captainSchema = z.strictObject({
+  name: oneLine(80),
+  phone: oneLine(30, true)
+    .refine((s) => !s || (/^\+?[\d\s().-]+$/.test(s) && /^\d{7,15}$/.test(s.replace(/\D/g, ""))), "Not a valid phone number")
+    .default(""),
+});
+export const captainPatchSchema = captainSchema
   .extend({ sortOrder: z.number().int().min(0).max(10_000) })
   .partial()
   .refine((v) => Object.keys(v).length > 0, "Nothing to change");

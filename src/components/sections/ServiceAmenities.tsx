@@ -11,7 +11,7 @@ export default function ServiceAmenities({ amenities }: { amenities: Amenity[] }
   return (
     <div className="mt-7 border-t border-(--rule) pt-7">
       <p id="on-board" className="kicker text-(--accent)">
-        On board
+        Included on board
       </p>
       <ul aria-labelledby="on-board" className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
         {amenities.map((a, i) => (

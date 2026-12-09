@@ -13,7 +13,9 @@ import { LINK } from "@/lib/motion";
 import { breadcrumbLd, pageMetadata, serviceLd } from "@/lib/server/seo";
 import { getSite, publishedSite } from "@/lib/server/site";
 import ServiceAmenities from "@/components/sections/ServiceAmenities";
+import ServiceDetails, { ServiceFacts } from "@/components/sections/ServiceDetails";
 import { amenitiesOf } from "@/lib/server/amenities";
+import { captainName } from "@/lib/server/captains";
 import { availableBoats } from "@/lib/server/boats";
 import OfferPrice from "@/components/OfferPrice";
 import { getService, servicesOf, yachtsFor } from "@/lib/services";
@@ -62,7 +64,7 @@ export default async function ServicePage({ params }: Props) {
   // the yachts and the trips on board them open on the picture they had on the home page, and show only that boat
   const photos = fleetPhotos(service.slug, service.photos);
   // the boats of this service that can be booked now; without any, the yachts as before
-  const [boats, amenities] = await Promise.all([availableBoats(service.slug), amenitiesOf(service.amenities)]);
+  const [boats, amenities, captain] = await Promise.all([availableBoats(service.slug), amenitiesOf(service.amenities), captainName(service.captain)]);
   // alt text of the photos of the service and of its boats (the gallery shows the chosen boat's)
   const alts = Object.fromEntries([...photos, ...boats.flatMap((b) => b.photos)].map((p) => [p, site.alts[p] ?? ""]));
   const yachts = boats.length ? boats.map((b) => b.name) : yachtsFor(service, site).map((y) => y.title);
@@ -92,6 +94,7 @@ export default async function ServicePage({ params }: Props) {
               <div className="lg:col-span-5">
                 <h1 className="display t-section">{service.title}</h1>
                 <OfferPrice service={service} />
+                <ServiceFacts service={service} captain={captain} />
                 <h2 data-aos="fade-up" className="mt-6 font-serif text-[1.35rem]">About this service</h2>
                 <div data-aos="fade-up" className="mt-3 space-y-4 t-lead text-(--mute)">
                   {service.body.map((p, i) => (
@@ -112,6 +115,7 @@ export default async function ServicePage({ params }: Props) {
             </div>
             </BoatChoiceProvider>
           </section>
+          <ServiceDetails service={service} />
         </div>
       </main>
 </PageTransition>

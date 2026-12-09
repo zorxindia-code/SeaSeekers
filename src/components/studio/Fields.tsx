@@ -5,6 +5,7 @@ import { confirmAction, toast } from "@/lib/notify";
 import type { Field } from "@/lib/studio/fields";
 import { descriptionIssue, titleIssue } from "@/lib/studio/seo";
 import { AmenityPicker } from "./Amenities";
+import { CaptainPicker } from "./Captains";
 import { ACCEPT, picturesOf, uploadAll, useDrop } from "./drop";
 import { ImageField } from "./ImagePicker";
 import { useMedia } from "./media";
@@ -100,6 +101,7 @@ export function FieldInput({
       {f.type === "strings" && <Strings field={f} value={value as string[]} onChange={onChange} errors={errors} path={path} />}
       {f.type === "images" && <Images field={f} value={value as string[]} onChange={onChange} errors={errors} path={path} />}
       {f.type === "list" && <List field={f} value={value as Value[]} onChange={onChange} errors={errors} path={path} />}
+      {f.type === "captain" && <CaptainPicker value={String(value ?? "")} onChange={onChange} label={f.label} />}
       {f.type === "amenities" && <AmenityPicker value={(value as string[]) ?? []} onChange={onChange} max={f.maxItems ?? 20} />}
       {error && (
         <p id={`${id}-e`} className="mt-1.5 text-[0.8125rem] text-[#a52a2a]">

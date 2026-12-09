@@ -206,6 +206,21 @@ model Service {
   offerUntil     String           @default("") @db.VarChar(10)
   seoTitle       String           @default("") @db.VarChar(120)
   seoDescription String           @default("") @db.VarChar(320)
+  /// how many guests at most, a number or "" (not shown)
+  guests         String           @default("") @db.VarChar(4)
+  /// the captain on board, picked from the Captains page; none when not picked or deleted
+  captainId      String?          @db.Char(36)
+  captain        Captain?         @relation(fields: [captainId], references: [id], onDelete: SetNull)
+  /// how many crew on board, a number or "" (not shown)
+  crew           String           @default("") @db.VarChar(3)
+  /// AED for the whole day, a number or "" (not shown)
+  fullDayPrice   String           @default("") @db.VarChar(12)
+  /// what can be added, at a price: [{ title, price }]
+  extras         Json             @default("[]")
+  /// the trips and the places each passes: [{ title, stops: string[] }]; two with the same title are choices ("or")
+  routes         Json             @default("[]")
+  /// the safety equipment on board
+  safety         String[]         @default([])
   sortOrder      Int              @default(0)
   updatedBy      String?
   createdAt      DateTime         @default(now())
@@ -213,6 +228,22 @@ model Service {
   boats          Boat[]
   /// the amenities it has on board, in the order picked
   amenities      ServiceAmenity[]
+
+  @@index([sortOrder])
+  @@index([captainId])
+}
+
+/// A captain, made on the Captains page of the admin panel and picked in the form of a service
+model Captain {
+  id        String    @id @default(uuid()) @db.Char(36)
+  name      String    @db.VarChar(80)
+  /// for the team only, never shown on the website
+  phone     String    @default("") @db.VarChar(30)
+  sortOrder Int       @default(0)
+  updatedBy String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  services  Service[]
 
   @@index([sortOrder])
 }

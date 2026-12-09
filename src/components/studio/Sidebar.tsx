@@ -21,6 +21,7 @@ const adminGroups = (newBookings: number): { title?: string; items: Item[] }[] =
       { href: "/admin/offers", label: "Offers", icon: "tag" },
       { href: "/admin/boats", label: "Boats", icon: "boat" },
       { href: "/admin/amenities", label: "Amenities", icon: "check" },
+      { href: "/admin/captains", label: "Captains", icon: "users" },
     ],
   },
   {

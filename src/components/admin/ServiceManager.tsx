@@ -265,7 +265,7 @@ export default function ServiceManager({ fields, initial }: { fields: Field[]; i
   // ── view ──────────────────────────────────────────────────────────────────
 
   const at = editing ? `items.${editing.index}` : "";
-  const half = (f: Field) => ["price", "priceUnit"].includes(f.key);
+  const half = (f: Field) => ["captain", "crew", "price", "priceUnit"].includes(f.key);
 
   return (
     <>
