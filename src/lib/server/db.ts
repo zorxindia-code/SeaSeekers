@@ -1,14 +1,15 @@
 import "server-only";
-import { setDefaultAutoSelectFamilyAttemptTimeout } from "node:net";
+import { setDefaultResultOrder } from "node:dns";
+import { setDefaultAutoSelectFamily } from "node:net";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Prisma, PrismaClient } from "@/generated/prisma/client";
 
-// A hosted database has IPv4 and IPv6 addresses. Node tries one address for 250 ms, then moves on to the next. From a
-// network without working IPv6, with the database ~250 ms away (Neon in us-east-1, seen from India or Dubai), a working
-// IPv4 address was often given up just before it answered, and the connection then hung on an IPv6 address until it
-// timed out: only some connections of a page got through ("timeout exceeded when trying to connect"). Each address
-// now has 2 s to answer.
-setDefaultAutoSelectFamilyAttemptTimeout(2_000);
+// A hosted database (Neon) has IPv4 and IPv6 addresses. On some networks IPv6 is half broken: the TCP connection opens,
+// but the TLS handshake never completes. Node's "happy eyeballs" then picks the IPv6 address (it answers first) and the
+// connection hangs until the pool's timeout (25 s), so every page and every click waited for it. Measured from here:
+// over IPv6 all of 10 connections failed after 25 s, over IPv4 all of 30 connected in ~2.2 s. So: IPv4 only, first.
+setDefaultResultOrder("ipv4first");
+setDefaultAutoSelectFamily(false);
 
 /**
  * The PostgreSQL pool, from DATABASE_URL. Without one (the build of the Docker image) every query fails soon, and the
