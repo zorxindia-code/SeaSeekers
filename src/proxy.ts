@@ -79,6 +79,26 @@ const readServices = () =>
     .catch(() => null)
     .finally(() => (readingServices = null)));
 
+/** The addresses of the services (table Category), whose pages have no booking */
+let categoriesKnown: Known | null = null;
+let readingCategories: Promise<Known | null> | null = null;
+const readCategories = () =>
+  (readingCategories ??= db.category
+    .findMany({ select: { slug: true } })
+    .then((rows) => (categoriesKnown = { at: Date.now(), slugs: new Set(rows.map((r) => r.slug)) }))
+    .catch(() => null)
+    .finally(() => (readingCategories = null)));
+
+async function categoryExists(slug: string) {
+  if (!/^[a-z0-9-]{1,80}$/.test(slug)) return false;
+  if (categoriesKnown?.slugs.has(slug)) {
+    if (!fresh(categoriesKnown)) void readCategories();
+    return true;
+  }
+  const now = await inTime(readCategories());
+  return now ? now.slugs.has(slug) : true; // without an answer, let the page decide
+}
+
 async function serviceExists(name: string, page: string | undefined) {
   const ok = (k: ServicesKnown) => (page ? readServicesPage(page, pagesOf(k.count)) !== null : k.slugs.has(name));
   if (servicesKnown && ok(servicesKnown)) {
@@ -94,7 +114,20 @@ export async function proxy(request: NextRequest) {
   const [, top, name, page] = pathname.split("/");
   const preview = request.cookies.has("__prerender_bypass"); // the page decides, and shows drafts to editors only
   if (top === "blog") return orNotFound(request, preview || (await postExists(name)));
-  if (top === "services") return orNotFound(request, preview || (await serviceExists(name, page)));
+  if (top === "yachts") {
+    if (preview || (await serviceExists(name, page))) return NextResponse.next();
+    // a yacht that became a service (Services page of the admin): its old address leads to the service
+    if (name !== "page" && (await categoryExists(name))) return NextResponse.redirect(new URL(`/services/${name}`, request.url), 308);
+    return orNotFound(request, false);
+  }
+  if (top === "services") {
+    // the yachts were under /services before: their old addresses (shared, and known to Google) lead to the new ones
+    const moved = (to: string) => NextResponse.redirect(new URL(to, request.url), 308);
+    if (name === "page" && page) return moved(`/yachts/page/${page}`);
+    if (preview || (await categoryExists(name))) return NextResponse.next();
+    if (await serviceExists(name, undefined)) return moved(`/yachts/${name}`);
+    return orNotFound(request, false);
+  }
   const api = pathname.startsWith("/api/");
 
   if (api && !["GET", "HEAD"].includes(request.method) && !sameOrigin(request))
@@ -109,4 +142,4 @@ export async function proxy(request: NextRequest) {
   return secured(NextResponse.redirect(login));
 }
 
-export const config = { matcher: ["/studio/:path*", "/admin/:path*", "/api/studio/:path*", "/blog/:slug", "/services/:slug", "/services/page/:page"] };
+export const config = { matcher: ["/studio/:path*", "/admin/:path*", "/api/studio/:path*", "/blog/:slug", "/services/:slug", "/services/page/:page", "/yachts/:slug", "/yachts/page/:page"] };

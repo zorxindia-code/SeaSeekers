@@ -15,3 +15,11 @@ export const contact = (b: Business) => [
   { label: b.phone, href: tel(b.phone) },
   { label: b.email, href: `mailto:${b.email}` },
 ];
+
+/**
+ * Links that moved: the old address, still in saved menus and shared links → the new one. The Yachts item of the menu
+ * was saved with #yachts (a section of the home page then): it opens the yachts. The Services item was saved with
+ * /services: it opens the services, on the home page.
+ */
+const RENAMED: Record<string, string> = { "#yachts": "/yachts", "/services": "#services" };
+export const movedLink = (href: string) => RENAMED[href] ?? href;

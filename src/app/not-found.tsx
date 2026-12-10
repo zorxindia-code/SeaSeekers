@@ -21,8 +21,8 @@ export default async function NotFound() {
               <Link href="/" className={BTN_GOLD}>
                 Back to the home page
               </Link>
-              <Link href="/services" className={LINK}>
-                See our services
+              <Link href="/yachts" className={LINK}>
+                See our yachts
               </Link>
             </p>
           </div>

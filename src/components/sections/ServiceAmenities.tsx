@@ -9,7 +9,7 @@ type Amenity = { icon: string; title: string; text: string };
 export default function ServiceAmenities({ amenities }: { amenities: Amenity[] }) {
   if (!amenities.length) return null;
   return (
-    <div className="mt-7 border-t border-(--rule) pt-7">
+    <div className="mt-5 border-t border-(--rule) pt-5">
       <p id="on-board" className="kicker text-(--accent)">
         Included on board
       </p>

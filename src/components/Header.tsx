@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { MenuIcon } from "@/components/Icons";
 import { company } from "@/lib/content";
 import { BTN } from "@/lib/motion";
+import { movedLink } from "@/lib/links";
 
 /** Tells MotionRoot to pause / resume smooth scrolling while the menu covers the page. */
 const setScrollLocked = (locked: boolean) => {
@@ -28,7 +29,10 @@ export default function Header({
   /** on the home page, where #links stay on the page */
   home?: boolean;
 }) {
-  const at = (href: string) => (!home && href.startsWith("#") ? `/${href}` : href);
+  const at = (link: string) => {
+    const href = movedLink(link);
+    return !home && href.startsWith("#") ? `/${href}` : href;
+  };
   const links = items.map((l) => ({ ...l, href: at(l.href) }));
   const [open, setOpen] = useState(false);
   // Clear over the hero and the full-screen pictures; frosted glass in the page's own tone elsewhere

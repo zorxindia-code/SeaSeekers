@@ -7,6 +7,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import type { Aos } from "@/lib/motion";
 import { heldIn, stagePoint, stages } from "@/lib/stages";
+import { movedLink } from "@/lib/links";
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 // Mobile browsers resize the viewport as the address bar hides/shows; don't re-measure pins for that.
@@ -25,6 +26,10 @@ export default function MotionRoot() {
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const root = document.documentElement;
+
+    // an old address of a section (/#yachts) opens its page (/yachts)
+    const moved = movedLink(location.hash);
+    if (location.hash && moved !== location.hash) return location.replace(moved);
 
     // Always open at the hero (pinned camera sequences shouldn't resume half-way through on reload),
     // unless the URL points at a section. The <head> script in layout.tsx does the same before load.

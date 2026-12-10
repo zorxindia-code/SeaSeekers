@@ -68,7 +68,7 @@ export const serviceLd = (service: Service, { content: { business } }: Site) => 
   "@type": "Service",
   name: service.title,
   description: service.summary,
-  url: siteUrl(`/services/${service.slug}`),
+  url: siteUrl(`/yachts/${service.slug}`),
   image: service.photos.map((p) => siteUrl(p)),
   areaServed: { "@type": "City", name: "Dubai" },
   provider: { "@type": "LocalBusiness", ...BUSINESS, name: business.name, url: siteUrl(), telephone: business.mobile },
@@ -84,7 +84,7 @@ function offerOf(service: Service) {
 export const serviceListLd = (services: Service[]) => ({
   "@context": "https://schema.org",
   "@type": "ItemList",
-  itemListElement: services.map((s, i) => ({ "@type": "ListItem", position: i + 1, name: s.title, url: siteUrl(`/services/${s.slug}`) })),
+  itemListElement: services.map((s, i) => ({ "@type": "ListItem", position: i + 1, name: s.title, url: siteUrl(`/yachts/${s.slug}`) })),
 });
 
 export const faqLd = ({ content }: Site) => ({

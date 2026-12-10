@@ -32,6 +32,10 @@ export const POST = openRoute(async (request) => {
   if (!service) throw new ApiError(422, "This service is not offered any more");
   if (data.yacht && !(await bookableNames(service, site)).includes(data.yacht))
     throw new ApiError(422, "Some fields need another look", { yacht: "Choose one from the list" });
+  // a yacht with hour packages is booked for one of them (the form offers only those)
+  const lengths = (service.packages ?? []).map((p) => Number(p.hours));
+  if (lengths.length && !lengths.includes(data.hours))
+    throw new ApiError(422, "Some fields need another look", { hours: "Choose one of the packages" });
   const today = dubaiDay(new Date());
   const last = dubaiDay(new Date(Date.now() + 366 * 24 * 60 * MINUTE));
   if (data.date < today || data.date > last)

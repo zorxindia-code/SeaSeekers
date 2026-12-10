@@ -8,14 +8,15 @@ const plain = { highlight: "", ...look };
 const texts = { bodyTag: "" };
 const items = { itemTag: "" };
 
-/** The details of a service (guests, captain and crew, extras, routes, safety): none in the starting text */
+/** The details of a service (guests, captain and crew, routes, safety): none in the starting text */
 const details = {
   guests: "",
   /** the id of a captain of the Captains page, or "" */
   captain: "",
   crew: "",
   fullDayPrice: "",
-  extras: [] as { title: string; price: string }[],
+  /** hour packages: what a trip of that many hours costs, and the services (Category ids) it includes */
+  packages: [] as { hours: string; services: string[] }[],
   routes: [] as { title: string; stops: string[] }[],
   safety: [] as string[],
 };
@@ -109,7 +110,7 @@ export const defaults = {
   "home.faq": { title: c.faq.title.join(" "), ...plain, ...texts, ...items, body: c.faq.body, items: c.faq.items },
   "home.bow": { title: c.bow.lines.join(" "), ...plain, ...texts, body: c.bow.body, cta: c.bow.cta, image: c.bow.src },
   "services.seo": { ...servicesPage.seo, noindex: false },
-  "services.intro": { title: servicesPage.title, ...plain, ...texts, body: servicesPage.body, image: servicesPage.image },
+  "yachts.intro": { title: servicesPage.title, ...plain, ...texts, body: servicesPage.body, image: servicesPage.image },
   "services.items": {
     ...items,
     items: services.map(({ yacht = "", ...s }) => ({ ...s, yacht, amenities: [] as string[], price: "", priceUnit: "hour", ...details, offerPrice: "", offerFrom: "", offerUntil: "", seoTitle: "", seoDescription: "" })),
@@ -130,9 +131,9 @@ export const defaults = {
   "layout.header": {
     links: [
       { label: "About", href: "#about" },
-      { label: "Services", href: "/services" },
+      { label: "Yachts", href: "/yachts" },
       { label: "Tours", href: "#tours" },
-      { label: "Yachts", href: "#yachts" },
+      { label: "Services", href: "#services" },
       { label: "Reviews", href: "#reviews" },
       { label: "FAQ", href: "#faq" },
       { label: "Contact", href: "#contact" },
@@ -143,9 +144,9 @@ export const defaults = {
     body: "Sea Seakers Yacht and Boat Rental, located in the heart of Dubai, is your gateway to luxury yacht charters in Dubai. We are one of the leading charter companies in Dubai to own its own fleet of yachts.",
     explore: [
       { label: "About Us", href: "#about" },
-      { label: "Services", href: "/services" },
+      { label: "Yachts", href: "/yachts" },
       { label: "Tours", href: "#tours" },
-      { label: "Yacht & Boat Rental", href: "#yachts" },
+      { label: "Services", href: "#services" },
       { label: "Reviews", href: "#reviews" },
       { label: "FAQ", href: "#faq" },
     ],

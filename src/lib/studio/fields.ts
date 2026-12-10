@@ -1,10 +1,10 @@
 // What can be edited in the SEO studio. The forms and the server-side validation are both built from this list.
-import { MAX_GUESTS } from "@/lib/booking";
+import { HOURS, hoursLabel, MAX_GUESTS } from "@/lib/booking";
 
 export type Field = {
   key: string;
   label: string;
-  type: "text" | "area" | "url" | "image" | "strings" | "images" | "list" | "select" | "check" | "amenities" | "captain" | "date";
+  type: "text" | "area" | "url" | "image" | "strings" | "images" | "list" | "select" | "check" | "amenities" | "captain" | "category" | "categories" | "date";
   hint?: string;
   optional?: boolean;
   /** characters, for text and for each line of `strings` */
@@ -57,6 +57,9 @@ export const PRICE_UNITS: [string, string][] = [
 
 /** How many guests a service takes at most: "" (not shown), then 1 to MAX_GUESTS */
 export const GUESTS: [string, string][] = [["", "Not shown"], ...Array.from({ length: MAX_GUESTS }, (_, i): [string, string] => [String(i + 1), `Up to ${i + 1}`])];
+
+/** How long a package is: the lengths that can be booked (HOURS) */
+export const PACKAGE_HOURS: [string, string][] = HOURS.map((h): [string, string] => [String(h), hoursLabel(h)]);
 
 /** How many crew a service has besides its captain: "" (not shown), then 1 to 10 */
 export const CREW: [string, string][] = [["", "Not shown"], ...Array.from({ length: 10 }, (_, i): [string, string] => [String(i + 1), `${i + 1} crew`])];
@@ -147,7 +150,7 @@ export const pages: Page[] = [
       },
       {
         key: "home.about", label: "About", anchor: "about", fields: [ ...heading(),
-          { key: "body", label: "Paragraphs", type: "strings", max: 1200, minItems: 1, maxItems: 5, hint: "The first one is larger." },
+          { key: "body", label: "About", type: "strings", max: 1200, minItems: 1, maxItems: 5, hint: "The first one is larger." },
           bodyTag(),
           image("portrait", "Large picture"),
           image("inset", "Small picture"),
@@ -177,7 +180,7 @@ export const pages: Page[] = [
         ],
       },
       {
-        key: "home.yachts", label: "Yachts", anchor: "yachts", fields: [ ...heading(), area("body", "Text", { max: 400 }),
+        key: "home.yachts", label: "Services showcase", anchor: "services", fields: [ ...heading(), area("body", "Text", { max: 400 }),
           bodyTag(),
           itemTag("Tag of the names"),
           list("items", "Yachts", "Yacht", [
@@ -231,22 +234,22 @@ export const pages: Page[] = [
   },
   {
     id: "services",
-    label: "Services",
-    path: "/services",
+    label: "Yachts",
+    path: "/yachts",
     sections: [
       { key: "services.seo", label: "Google & sharing", seo: true, fields: seoFields },
-      { key: "services.intro", label: "Page heading", anchor: "top", fields: [...heading("H1"), area("body", "Text", { max: 400 }), bodyTag(), image("image", "Picture")] },
+      { key: "yachts.intro", label: "Page heading", anchor: "top", fields: [...heading("H1"), area("body", "Text", { max: 400 }), bodyTag(), image("image", "Picture")] },
       {
-        key: "services.items", label: "Services", anchor: "list", fields: [ itemTag("Tag of the names", "H2"),
+        key: "services.items", label: "Yachts", anchor: "list", fields: [ itemTag("Tag of the names", "H2"),
           list(
             "items",
-            "Services",
-            "Service",
+            "Yachts",
+            "Yacht",
             [
               text("title", "Name", { max: 60 }),
-              text("slug", "Address", { max: 80, hint: "The last part of /services/…: small letters, numbers and dashes. Changing it breaks old links." }),
+              text("slug", "Address", { max: 80, hint: "The last part of /yachts/…: small letters, numbers and dashes. Changing it breaks old links." }),
               area("summary", "Summary", { max: 300, hint: "On the card, and under the heading of its page." }),
-              { key: "body", label: "Paragraphs", type: "strings", max: 1000, minItems: 1, maxItems: 8 },
+              { key: "body", label: "About", type: "strings", max: 1000, minItems: 1, maxItems: 8, hint: "What this yacht is like, one paragraph each. Shown on its page." },
               { key: "points", label: "Points", type: "strings", max: 100, minItems: 0, maxItems: 12 },
               { key: "captain", label: "Captain", type: "captain", optional: true, hint: "Add captains on the Captains page, then pick one here." },
               options("crew", "Crew", CREW, "How many crew besides the captain."),
@@ -263,11 +266,23 @@ export const pages: Page[] = [
               text("price", "Price (AED)", { max: 12, optional: true, hint: "A number, like 450. Empty: no price is shown, visitors ask for it." }),
               options("priceUnit", "Price unit", PRICE_UNITS, "What the price is for: AED 450 per hour."),
               text("fullDayPrice", "Full day price (AED)", { max: 12, optional: true, hint: "A number, like 8000. Empty: not shown." }),
-              list("extras", "Extras", "Extra", [text("title", "Name", { max: 80, hint: "Like Jet ski (1 hour)" }), text("price", "Price (AED)", { max: 12, hint: "A number, like 500" })], {
-                optional: true,
-                minItems: 0,
-                maxItems: 20,
-              }),
+              list(
+                "packages",
+                "Hour packages",
+                "Package",
+                [
+                  options("hours", "Hours", PACKAGE_HOURS, "How long the trip is."),
+                  {
+                    key: "services",
+                    label: "Services included",
+                    type: "categories",
+                    optional: true,
+                    maxItems: 30,
+                    hint: "Tick what a trip of this length includes. Add services on the Services page.",
+                  },
+                ],
+                { optional: true, minItems: 0, maxItems: HOURS.length },
+              ),
               list(
                 "routes",
                 "Routes",
@@ -285,7 +300,7 @@ export const pages: Page[] = [
               text("seoTitle", "Page title", { max: 120, optional: true, hint: "For Google. Empty: made from the name." }),
               area("seoDescription", "Meta description", { max: 320, optional: true, hint: "For Google. Empty: made from the summary." }),
             ],
-            { maxItems: 40, perPage: 6 },
+            { minItems: 0, maxItems: 40, perPage: 6 },
           ),
         ],
       },

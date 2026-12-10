@@ -6,9 +6,11 @@ import type { Field } from "@/lib/studio/fields";
 import { descriptionIssue, titleIssue } from "@/lib/studio/seo";
 import { AmenityPicker } from "./Amenities";
 import { CaptainPicker } from "./Captains";
+import { CategoryChecks, CategoryPicker } from "./Categories";
 import { ACCEPT, picturesOf, uploadAll, useDrop } from "./drop";
 import { ImageField } from "./ImagePicker";
 import { useMedia } from "./media";
+import Packages from "./Packages";
 import Pager from "./Pager";
 import { Icon, ICON_BTN, INPUT, LABEL, LINE } from "./ui";
 
@@ -16,7 +18,7 @@ export type Value = Record<string, unknown>;
 export type Errors = Record<string, string>;
 
 const blank = (f: Field): unknown =>
-  f.type === "list" || f.type === "strings" || f.type === "images" || f.type === "amenities" ? [] : f.type === "check" ? false : "";
+  f.type === "list" || f.type === "strings" || f.type === "images" || f.type === "amenities" || f.type === "categories" ? [] : f.type === "check" ? false : "";
 export const blankItem = (f: Field): Value => Object.fromEntries(f.of!.map((x) => [x.key, blank(x)]));
 const under = (errors: Errors, path: string) => Object.keys(errors).some((k) => k === path || k.startsWith(`${path}.`));
 const move = <T,>(list: T[], from: number, to: number) => {
@@ -65,7 +67,7 @@ export function FieldInput({
       {f.hint && <p className="mt-0.5 text-[0.8125rem] text-(--mute)">{f.hint}</p>}
       <div className="h-2" />
       {f.type === "select" && (
-        <select id={id} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} className={INPUT}>
+        <select id={id} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} className={`${INPUT} pick`}>
           {f.options!.map(([v, label]) => (
             <option key={v} value={v}>
               {label}
@@ -100,8 +102,11 @@ export function FieldInput({
       )}
       {f.type === "strings" && <Strings field={f} value={value as string[]} onChange={onChange} errors={errors} path={path} />}
       {f.type === "images" && <Images field={f} value={value as string[]} onChange={onChange} errors={errors} path={path} />}
-      {f.type === "list" && <List field={f} value={value as Value[]} onChange={onChange} errors={errors} path={path} />}
+      {f.type === "list" && f.key === "packages" && <Packages value={(value as never) ?? []} onChange={onChange} errors={errors} path={path} />}
+      {f.type === "list" && f.key !== "packages" && <List field={f} value={value as Value[]} onChange={onChange} errors={errors} path={path} />}
       {f.type === "captain" && <CaptainPicker value={String(value ?? "")} onChange={onChange} label={f.label} />}
+      {f.type === "category" && <CategoryPicker value={String(value ?? "")} onChange={onChange} label={f.label} />}
+      {f.type === "categories" && <CategoryChecks value={(value as string[]) ?? []} onChange={onChange} label={f.label} />}
       {f.type === "amenities" && <AmenityPicker value={(value as string[]) ?? []} onChange={onChange} max={f.maxItems ?? 20} />}
       {error && (
         <p id={`${id}-e`} className="mt-1.5 text-[0.8125rem] text-[#a52a2a]">

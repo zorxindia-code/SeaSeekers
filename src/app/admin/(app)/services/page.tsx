@@ -1,24 +1,19 @@
 import type { Metadata } from "next";
-import ServiceManager from "@/components/admin/ServiceManager";
+import CategoryManager from "@/components/studio/Categories";
 import Heading from "@/components/studio/Heading";
+import { listCategories } from "@/lib/server/categories";
 import { withUser } from "@/lib/server/session";
-import { getSections } from "@/lib/server/studio";
-import { sectionByKey } from "@/lib/studio/fields";
 
 export const instant = false;
 export const metadata: Metadata = { title: "Services" };
 
-/**
- * The services on the website. The admin's changes are published at once.
- * No MediaProvider here: alt text is SEO work, done in the SEO studio, so the pictures show no alt text field.
- */
+/** The services the website shows: a name, an image and an about text each, with no booking. Each yacht picks one. */
 export default async function Services() {
-  const [, sections] = await withUser("ADMIN", getSections);
-  const section = sectionByKey("services.items")!;
+  const [, rows] = await withUser("ADMIN", () => listCategories().catch(() => []));
   return (
     <>
-      <Heading title="Services" text="Add, edit, reorder or delete the services on the website. Every change goes live as soon as you save it." />
-      <ServiceManager fields={section.fields} initial={sections["services.items"].value} />
+      <Heading title="Services" text="Add a service with its name, image and about text. It is shown on the home page; its page has no booking. Then pick it in the form of each yacht." />
+      <CategoryManager initial={rows} />
     </>
   );
 }

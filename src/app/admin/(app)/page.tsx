@@ -55,7 +55,7 @@ export default async function AdminOverview() {
   const stats: { label: string; value: number; icon: IconName; href: string; warn?: boolean }[] = [
     { label: "New bookings", value: counts.NEW, icon: "calendar", href: "/admin/bookings?status=NEW", warn: counts.NEW > 0 },
     { label: "All bookings", value: counts.all, icon: "calendar", href: "/admin/bookings" },
-    { label: "Services", value: sections["services.items"].value.items.length, icon: "wave", href: "/admin/services" },
+    { label: "Yachts", value: sections["services.items"].value.items.length, icon: "wave", href: "/admin/yachts" },
     { label: "Boats available", value: fleet.AVAILABLE, icon: "boat", href: "/admin/boats?status=AVAILABLE" },
     { label: "Active users", value: users, icon: "users", href: "/admin/users" },
   ];
@@ -143,11 +143,11 @@ export default async function AdminOverview() {
         </Card>
 
         <Card
-          title="Top services"
-          info="The services with the most bookings, of all time."
+          title="Top yachts"
+          info="The yachts with the most bookings, of all time."
           action={
-            <Link href="/admin/services" className="text-[0.8125rem] text-(--accent) underline-offset-4 hover:underline">
-              Services
+            <Link href="/admin/yachts" className="text-[0.8125rem] text-(--accent) underline-offset-4 hover:underline">
+              Yachts
             </Link>
           }
         >

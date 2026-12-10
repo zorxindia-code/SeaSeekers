@@ -23,8 +23,8 @@ export type ServiceText = {
 };
 
 export const servicesPage = {
-  title: "Our services",
-  body: "Charters, sea trips and celebrations on Dubai's waters. Choose one to see the details.",
+  title: "Our Yachts",
+  body: "Private yachts for charters, sea trips and celebrations on Dubai's waters. Choose one to see the details.",
   image: photo("cta-yacht"),
   seo: {
     title: "Yacht Charter Services in Dubai | Sea Seakers",
@@ -207,7 +207,7 @@ export const servicesOf = (site: Site): Service[] => site.content["services.item
 export const pagesOf = (count: number) => Math.ceil(count / SERVICES_PER_PAGE);
 export const servicePages = (site: Site) => pagesOf(servicesOf(site).length);
 export const servicesOn = (site: Site, page: number) => servicesOf(site).slice((page - 1) * SERVICES_PER_PAGE, page * SERVICES_PER_PAGE);
-export const servicesHref = (page: number) => (page === 1 ? "/services" : `/services/page/${page}`);
+export const servicesHref = (page: number) => (page === 1 ? "/yachts" : `/yachts/page/${page}`);
 /** 2, 3 … up to the last page, else null */
 export function readServicesPage(page: string, pages: number) {
   const n = /^[1-9]\d{0,3}$/.test(page) ? Number(page) : 0;

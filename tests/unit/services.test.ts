@@ -37,9 +37,9 @@ describe("paging", () => {
     expect(pagesOf(SERVICES_PER_PAGE)).toBe(1);
     expect(pagesOf(SERVICES_PER_PAGE + 1)).toBe(2);
   });
-  it("servicesHref: page 1 is /services", () => {
-    expect(servicesHref(1)).toBe("/services");
-    expect(servicesHref(3)).toBe("/services/page/3");
+  it("servicesHref: page 1 is /yachts (the yachts were under /services before)", () => {
+    expect(servicesHref(1)).toBe("/yachts");
+    expect(servicesHref(3)).toBe("/yachts/page/3");
   });
   it("readServicesPage accepts 2 up to the last page only", () => {
     expect(readServicesPage("2", 3)).toBe(2);

@@ -6,12 +6,14 @@ import BookNow from "@/components/BookNow";
 import Gallery from "@/components/Gallery";
 import type { PublicBoat } from "@/lib/boats";
 import type { Aos } from "@/lib/motion";
+import type { Package } from "@/lib/categories";
 
 // The page of a service with boats: the visitor chooses a boat, the gallery shows its photos, and "Book now" opens
 // with it already chosen. Without boats, everything is as it was: the photos of the service, the yachts to choose from.
 
-type Choice = { boats: PublicBoat[]; chosen: PublicBoat | null; choose: (id: string) => void };
-const Context = createContext<Choice>({ boats: [], chosen: null, choose: () => {} });
+/** hours: the trip length chosen in the hour packages (null: none yet), which "Book now" opens with */
+type Choice = { boats: PublicBoat[]; chosen: PublicBoat | null; choose: (id: string) => void; hours: number | null; setHours: (h: number) => void };
+const Context = createContext<Choice>({ boats: [], chosen: null, choose: () => {}, hours: null, setHours: () => {} });
 
 const aed = new Intl.NumberFormat("en-AE");
 const factsOf = (b: PublicBoat) =>
@@ -22,6 +24,7 @@ const noChanges = () => () => {};
 /** Around the part of the page that follows the chosen boat; the first one is chosen to start with */
 export function BoatChoiceProvider({ boats, children }: { boats: PublicBoat[]; children: React.ReactNode }) {
   const [picked, setPicked] = useState<string | null>(null);
+  const [hours, setHours] = useState<number | null>(null);
   // from the list of services, a boat may come chosen: ?boat=… (read in the browser, so the page stays prerendered)
   const asked = useSyncExternalStore(
     noChanges,
@@ -30,7 +33,7 @@ export function BoatChoiceProvider({ boats, children }: { boats: PublicBoat[]; c
   );
   const id = picked ?? asked;
   const chosen = boats.find((b) => b.id === id) ?? boats[0] ?? null;
-  return <Context value={{ boats, chosen, choose: setPicked }}>{children}</Context>;
+  return <Context value={{ boats, chosen, choose: setPicked, hours, setHours }}>{children}</Context>;
 }
 
 /** The gallery: the photos of the chosen boat, or of the service while there is none (or it has no photos) */
@@ -118,7 +121,7 @@ export function BoatChooser() {
   };
 
   return (
-    <div className="mt-7 border-t border-(--rule) pt-7">
+    <div className="mt-7">
       <p id={`${id}-label`} className="kicker text-(--accent)">
         Available boats · choose one
       </p>
@@ -174,8 +177,15 @@ export function BoatChooser() {
   );
 }
 
-/** "Book now" with the chosen boat already chosen in the form */
-export function ChosenBookNow(props: { service: { slug: string; title: string }; yachts: string[]; chat: string }) {
-  const { chosen } = use(Context);
-  return <BookNow {...props} chosen={chosen?.name} />;
+/** "Book now" with the chosen boat and trip length already chosen in the form */
+export function ChosenBookNow(props: { service: { slug: string; title: string }; yachts: string[]; packages?: Package[]; chat: string }) {
+  const { chosen, hours } = use(Context);
+  // nothing chosen yet: the length the packages show first
+  return <BookNow {...props} chosen={chosen?.name} hours={hours ?? props.packages?.[0]?.hours} />;
 }
+
+/** The trip length chosen in the hour packages, and how to choose one */
+export const useChosenHours = () => {
+  const { hours, setHours } = use(Context);
+  return [hours, setHours] as const;
+};

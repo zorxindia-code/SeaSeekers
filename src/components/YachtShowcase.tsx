@@ -8,6 +8,8 @@ import { BTN_GOLD, LINK } from "@/lib/motion";
 
 export type ShowcaseItem = {
   slug: string;
+  /** the page it opens */
+  href: string;
   title: string;
   badge: string;
   summary: string;
@@ -15,8 +17,8 @@ export type ShowcaseItem = {
   meta: string;
   photo: string;
   alt: string;
-  /** the WhatsApp chat to book it */
-  book: string;
+  /** the WhatsApp chat to book it; none for a service, which is not booked */
+  book?: string;
   /** the soft colour of the page behind it */
   tint: string;
 };
@@ -111,7 +113,7 @@ export default function YachtShowcase({ items }: { items: ShowcaseItem[] }) {
             return (
               <div key={it.slug} className="showcase-item" style={style} aria-hidden={!front}>
                 {front ? (
-                  <Link href={`/services/${it.slug}`} className="card-focus absolute inset-0 overflow-hidden rounded-port" aria-label={`${it.title}: view details`}>
+                  <Link href={it.href} className="card-focus absolute inset-0 overflow-hidden rounded-port" aria-label={`${it.title}: view details`}>
                     <ViewTransition name={`service-${it.slug}`} share="morph" default="none">
                       <div className="absolute inset-0">{picture}</div>
                     </ViewTransition>
@@ -138,25 +140,29 @@ export default function YachtShowcase({ items }: { items: ShowcaseItem[] }) {
             <p className="showcase-line mt-4 max-w-md leading-relaxed text-(--mute)" style={{ animationDelay: "0.45s" }}>
               <span>{item.summary}</span>
             </p>
-            <p className="showcase-line mt-3 font-medium" style={{ animationDelay: "0.52s" }}>
-              <span>{item.meta}</span>
-            </p>
+            {item.meta && (
+              <p className="showcase-line mt-3 font-medium" style={{ animationDelay: "0.52s" }}>
+                <span>{item.meta}</span>
+              </p>
+            )}
             <div className="showcase-line mt-6 flex flex-wrap items-center gap-x-7 gap-y-3" style={{ animationDelay: "0.6s" }}>
-              <Link href={`/services/${item.slug}`} className={BTN_GOLD}>
+              <Link href={item.href} className={BTN_GOLD}>
                 View details
               </Link>
-              <a href={item.book} target="_blank" rel="noopener noreferrer" className={LINK}>
-                Book on WhatsApp
-              </a>
+              {item.book && (
+                <a href={item.book} target="_blank" rel="noopener noreferrer" className={LINK}>
+                  Book on WhatsApp
+                </a>
+              )}
             </div>
           </div>
 
           {/* where it is, and the way on: under the picture on phones and tablets, under the words on wide screens */}
           <div className="flex items-center gap-5 max-lg:order-first max-lg:mb-6 lg:mt-8">
-            <button type="button" aria-label="Previous yacht" onClick={() => go(-1)} className="showcase-arrow">
+            <button type="button" aria-label="Previous" onClick={() => go(-1)} className="showcase-arrow">
               <Arrow className="size-5 rotate-180" />
             </button>
-            <button type="button" aria-label="Next yacht" onClick={() => go(1)} className="showcase-arrow">
+            <button type="button" aria-label="Next" onClick={() => go(1)} className="showcase-arrow">
               <Arrow />
             </button>
             <p className="text-[0.875rem] tabular-nums text-(--mute)">

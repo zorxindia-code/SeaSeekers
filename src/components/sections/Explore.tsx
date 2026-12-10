@@ -2,13 +2,38 @@ import Image from "next/image";
 import Frame from "@/components/Frame";
 import YachtShowcase, { type ShowcaseItem } from "@/components/YachtShowcase";
 import Title, { Tagged } from "@/components/Title";
+import { paragraphs } from "@/lib/categories";
 import { FLEET } from "@/lib/fleet";
 import { book } from "@/lib/links";
+import { publishedCategories } from "@/lib/server/categories";
 import type { Site } from "@/lib/server/site";
 
-/** The fleet: our two yachts and the trips on board them, as a showcase that moves on by itself (YachtShowcase) */
-export function Yachts({ site }: { site: Site }) {
+/** A few words of an about text, for the showcase */
+const short = (about: string) => {
+  const first = paragraphs(about)[0] ?? "";
+  return first.length > 180 ? `${first.slice(0, 177).trimEnd()}…` : first;
+};
+
+/**
+ * The services (Services page of the admin), as a showcase that moves on by itself (YachtShowcase). Each opens its
+ * page, which has no booking. Until a service is added: the yachts, as before.
+ */
+export async function Yachts({ site }: { site: Site }) {
   const yachts = site.content["home.yachts"];
+  const categories = await publishedCategories();
+  const shown: ShowcaseItem[] = categories
+    .filter((c) => c.photo)
+    .map((c, i) => ({
+      slug: c.slug,
+      href: `/services/${c.slug}`,
+      title: c.title,
+      badge: "Service",
+      summary: short(c.about),
+      meta: "",
+      photo: c.photo,
+      alt: site.alts[c.photo] || c.title,
+      tint: FLEET[i % FLEET.length].tint,
+    }));
   const { business } = site.content;
   const services = site.content["services.items"].items;
   const items: ShowcaseItem[] = FLEET.flatMap((f) => {
@@ -19,6 +44,7 @@ export function Yachts({ site }: { site: Site }) {
     return [
       {
         slug: s.slug,
+        href: `/yachts/${s.slug}`,
         title: own && boat ? boat.title : s.title,
         badge: own ? "Yacht" : `On the ${f.yacht} yacht`,
         summary: s.summary,
@@ -31,11 +57,11 @@ export function Yachts({ site }: { site: Site }) {
     ];
   });
   return (
-    <section id="yachts" data-tone="foam" className="relative overflow-hidden py-[clamp(2rem,3.5vw,3.5rem)]">
+    <section id="services" data-tone="foam" className="relative overflow-hidden py-[clamp(2rem,3.5vw,3.5rem)]">
       <div className="container-x relative z-10 mb-[clamp(1rem,2.5vw,2rem)]">
         <Title heading={yachts} as="h2" data-lines className="display max-w-[18em] t-section" />
       </div>
-      <YachtShowcase items={items} />
+      <YachtShowcase items={shown.length ? shown : items} />
     </section>
   );
 }

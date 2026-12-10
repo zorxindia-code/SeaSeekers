@@ -77,7 +77,13 @@ const nextConfig: NextConfig = {
           { source: `/hero/:dir/${name}.json`, headers: checked },
         ])),
   ],
-  redirects: async () => [{ source: "/services/page/1", destination: "/services", permanent: true }],
+  // The yachts were listed under /services before: those pages are under /yachts. The services are on the home page
+  // (#services), each with its own page, /services/<name>, with no booking.
+  redirects: async () => [
+    { source: "/services", destination: "/#services", permanent: false },
+    { source: "/services/page/1", destination: "/yachts", permanent: true },
+    { source: "/yachts/page/1", destination: "/yachts", permanent: true },
+  ],
   turbopack: {
     rules: {
       "*.css": {

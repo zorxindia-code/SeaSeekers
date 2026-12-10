@@ -115,7 +115,9 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
         if (!isAsking()) onClose();
       }}
       // a click outside the window does nothing: it closes only by its × or Cancel (which ask first about unsaved changes)
-      className={`m-auto max-h-[86svh] w-[calc(100vw-2rem)] overflow-hidden rounded-[1.3rem] bg-white p-0 text-ink shadow-2xl backdrop:bg-navy-deep/70 ${wide ? "max-w-5xl" : "max-w-lg"}`}
+      // clip, not hidden: a box that is focused inside (a hidden checkbox) can never scroll the window itself, which
+      // would push the form out of sight and leave it white
+      className={`m-auto max-h-[86svh] w-[calc(100vw-2rem)] overflow-clip rounded-[1.3rem] bg-white p-0 text-ink shadow-2xl backdrop:bg-navy-deep/70 ${wide ? "max-w-5xl" : "max-w-lg"}`}
     >
       <div className="flex max-h-[86svh] flex-col">
         <div className="flex items-center justify-between gap-4 border-b border-(--rule) px-6 py-4">

@@ -121,6 +121,47 @@ html {
   }
 }
 
+/* Studio dropdowns (.pick): a list of fixed height that scrolls, with a thin scrollbar. Only Chrome and Edge
+   let a page style the open list (customizable select); other browsers skip these rules and keep their
+   own native list. Not wrapped in @supports (appearance: base-select): the CSS build drops that block. */
+select.pick,
+select.pick::picker(select) {
+  appearance: base-select;
+}
+select.pick::picker-icon {
+  color: var(--mute);
+}
+select.pick::picker(select) {
+  max-height: 15rem;
+  overflow-y: auto;
+  margin-top: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid #06222b26;
+  border-radius: 0.7rem;
+  background: #fff;
+  box-shadow: 0 12px 32px -12px #06222b40;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(128 142 154 / 0.6) transparent;
+}
+select.pick option {
+  padding: 0.45rem 0.75rem;
+  border-radius: 0.45rem;
+  font-size: 0.9375rem;
+}
+select.pick option::checkmark {
+  display: none;
+}
+select.pick option:hover,
+select.pick option:focus-visible {
+  background: #08757a14;
+  outline: none;
+}
+select.pick option:checked {
+  background: #08757a24;
+  color: var(--accent);
+  font-weight: 500;
+}
+
 /* Never scroll sideways. `clip` (not `hidden`) keeps position: fixed / sticky and the pins working. */
 html,
 body {

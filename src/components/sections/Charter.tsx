@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Title, { Tagged } from "@/components/Title";
 import { company } from "@/lib/content";
-import { contact as contactOf, whatsapp } from "@/lib/links";
+import { contact as contactOf, movedLink, whatsapp } from "@/lib/links";
 import { BTN_GOLD, LINK } from "@/lib/motion";
 import type { Site } from "@/lib/server/site";
 
@@ -130,7 +130,7 @@ export function Faq({ site }: { site: Site }) {
 export function Footer({ site, home = true }: { site: Site; home?: boolean }) {
   const { business, "layout.footer": footer } = site.content;
   const contact = contactOf(business);
-  const explore = [...footer.explore, ...(site.hasBlog ? [{ label: "Blog", href: "/blog" }] : [])];
+  const explore = [...footer.explore.map((l) => ({ ...l, href: movedLink(l.href) })), ...(site.hasBlog ? [{ label: "Blog", href: "/blog" }] : [])];
   const follow = [
     { label: "WhatsApp", href: whatsapp(business) },
     { label: "Instagram", href: business.instagram },

@@ -177,7 +177,7 @@ export default function ServiceManager({ fields, initial }: { fields: Field[]; i
   const close = async () => {
     if (busy) return;
     // lib/notify opens the question inside the window, so it is not hidden behind it
-    if (!(await askToClose(changed, "Your changes to this service will be lost."))) return;
+    if (!(await askToClose(changed, "Your changes to this yacht will be lost."))) return;
     setEditing(null);
   };
 
@@ -196,7 +196,7 @@ export default function ServiceManager({ fields, initial }: { fields: Field[]; i
     const { index, item, isNew } = editing;
     const slug = String(item.slug ?? "");
     if (items.some((other, i) => i !== index && other.slug === slug)) {
-      setErrors({ [`items.${index}.title`]: "Another service has this name (or the same web address)" });
+      setErrors({ [`items.${index}.title`]: "Another yacht has this name (or the same web address)" });
       setProblem("Some fields need another look");
       return;
     }
@@ -213,7 +213,7 @@ export default function ServiceManager({ fields, initial }: { fields: Field[]; i
       if (slugError && !fields[`items.${index}.title`]) fields[`items.${index}.title`] = `Web address: ${slugError}`;
       // so is the offer (set on the Offers page): a price at or under it is refused
       if (fields[`items.${index}.offerPrice`] && !fields[`items.${index}.price`])
-        fields[`items.${index}.price`] = "This service has an offer at this price or higher. Change or remove it on the Offers page first.";
+        fields[`items.${index}.price`] = "This yacht has an offer at this price or higher. Change or remove it on the Offers page first.";
       setErrors(fields);
       setProblem(r.error);
       return;
@@ -240,10 +240,10 @@ export default function ServiceManager({ fields, initial }: { fields: Field[]; i
   // ── delete and order ──────────────────────────────────────────────────────
 
   const remove = async (index: number) => {
-    const name = String(items[index].title || "this service");
+    const name = String(items[index].title || "this yacht");
     const done = await confirmAndRun({
-      title: "Delete this service?",
-      text: `“${name}” and its page will be removed from the website. Old links to it will stop working. Its boats are kept, under no service: move them to another service on the Boats page.`,
+      title: "Delete this yacht?",
+      text: `“${name}” and its page will be removed from the website. Old links to it will stop working. Its boats are kept, under no yacht: move them to another yacht on the Boats page.`,
       confirm: "Yes, delete it",
       danger: true,
       run: () => publish(items.filter((_, i) => i !== index)), // the database unlinks its boats (serviceId → NULL)
@@ -280,7 +280,7 @@ export default function ServiceManager({ fields, initial }: { fields: Field[]; i
               setPage(1);
             }}
             placeholder="Search by name, address or summary"
-            aria-label="Search services"
+            aria-label="Search yachts"
             className={`${INPUT} pl-10! pr-10!`}
           />
           {loading && (
@@ -292,7 +292,7 @@ export default function ServiceManager({ fields, initial }: { fields: Field[]; i
           )}
         </div>
         <button type="button" className={`${GOLD} max-sm:w-full`} onClick={() => open(null)} disabled={items.length >= (list.maxItems ?? 50)}>
-          <Icon name="plus" className="size-4" /> Add a service
+          <Icon name="plus" className="size-4" /> Add a yacht
         </button>
       </div>
 
@@ -310,7 +310,7 @@ export default function ServiceManager({ fields, initial }: { fields: Field[]; i
           <ul className={CARD_GRID}>
             {rows.map(({ item, index }) => {
               const photo = (item.photos as string[])[0];
-              const title = String(item.title) || "Untitled service";
+              const title = String(item.title) || "Untitled yacht";
               const price = priceOf({ price: String(item.price ?? ""), priceUnit: String(item.priceUnit ?? "hour") });
               return (
                 <ItemCard
@@ -369,18 +369,18 @@ export default function ServiceManager({ fields, initial }: { fields: Field[]; i
                 >
                   <p className="mt-1 line-clamp-2 text-[0.8125rem] leading-snug text-(--mute)">{String(item.summary)}</p>
                   <a
-                    href={`/services/${item.slug}`}
+                    href={`/yachts/${item.slug}`}
                     target="_blank"
                     className="mt-1.5 flex max-w-full items-center gap-1 text-[0.8125rem] text-(--accent) underline-offset-4 hover:underline"
                   >
-                    <span className="truncate">/services/{String(item.slug)}</span> <Icon name="link" className="size-3 shrink-0" />
+                    <span className="truncate">/yachts/{String(item.slug)}</span> <Icon name="link" className="size-3 shrink-0" />
                   </a>
                 </ItemCard>
               );
             })}
           </ul>
         ) : (
-          <p className={`${CARD} p-8 text-center text-(--mute)`}>{searching ? "No service matches your search." : "No services yet."}</p>
+          <p className={`${CARD} p-8 text-center text-(--mute)`}>{searching ? "No yacht matches your search." : "No yachts yet."}</p>
         )}
       </div>
 
@@ -389,13 +389,13 @@ export default function ServiceManager({ fields, initial }: { fields: Field[]; i
           page={marked}
           pages={pages}
           onPage={setPage}
-          label="Pages of services"
-          summary={found.total ? `${from + 1}–${from + rows.length} of ${found.total} services${searching ? ` found (${found.all} in all)` : ""}` : undefined}
+          label="Pages of yachts"
+          summary={found.total ? `${from + 1}–${from + rows.length} of ${found.total} yachts${searching ? ` found (${found.all} in all)` : ""}` : undefined}
         />
       )}
 
       {editing && (
-        <Modal wide title={editing.isNew ? "Add a service" : `Edit “${String(items[editing.index].title)}”`} onClose={close}>
+        <Modal wide title={editing.isNew ? "Add a yacht" : `Edit “${String(items[editing.index].title)}”`} onClose={close}>
           <form onSubmit={save} className="space-y-6">
             <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
               {of.filter((f) => !HIDDEN.has(f.key)).map((f) => (
@@ -410,7 +410,7 @@ export default function ServiceManager({ fields, initial }: { fields: Field[]; i
               </h3>
               <p className="mb-3 mt-0.5 text-[0.8125rem] text-(--mute)">
                 {editing.isNew
-                  ? "Pick boats from the list, or add a new one. They are saved with the service."
+                  ? "Pick boats from the list, or add a new one. They are saved with the yacht."
                   : "Pick boats from the list, or add a new one. Changes here are saved at once; only Available boats are on the website."}
               </p>
               <BoatsField
@@ -427,7 +427,7 @@ export default function ServiceManager({ fields, initial }: { fields: Field[]; i
                 Cancel
               </button>
               <button type="submit" className={NAVY} disabled={busy || (!editing.isNew && !changed)}>
-                {busy ? "Saving…" : editing.isNew ? "Add service" : "Save changes"}
+                {busy ? "Saving…" : editing.isNew ? "Add yacht" : "Save changes"}
               </button>
             </div>
           </form>

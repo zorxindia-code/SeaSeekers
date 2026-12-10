@@ -6,11 +6,16 @@ import { dubaiDay, HOURS, hoursLabel, MAX_GUESTS, time24 } from "@/lib/booking";
 import { BTN_GOLD, LINK } from "@/lib/motion";
 import { toast } from "@/lib/notify";
 import CountryCode from "./CountryCode";
+import type { Package } from "@/lib/categories";
 
 type Props = {
   service: { slug: string; title: string };
   /** the yachts to choose from */
   yachts: string[];
+  /** hour packages: the lengths that can be booked, with their services; any length when there are none */
+  packages?: Package[];
+  /** the trip length to open with (chosen on the page) */
+  hours?: number;
   /** the plain WhatsApp chat: without JavaScript, and when the booking cannot be kept */
   chat: string;
   /** the yacht already chosen in the form: "Book this boat" */
@@ -86,7 +91,10 @@ function Field({
   );
 }
 
-function BookingDialog({ service, yachts, chat, chosen, onClose }: Props & { onClose: () => void }) {
+function BookingDialog({ service, yachts, packages = [], hours: asked, chat, chosen, onClose }: Props & { onClose: () => void }) {
+  const lengths: number[] = packages.length ? packages.map((p) => p.hours) : [...HOURS];
+  const [hours, setHours] = useState(() => (asked && lengths.includes(asked) ? asked : lengths.includes(2) ? 2 : lengths[0]));
+  const pack = packages.find((p) => p.hours === hours);
   const ref = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
@@ -266,14 +274,19 @@ function BookingDialog({ service, yachts, chat, chosen, onClose }: Props & { onC
                   </span>
                 </Field>
                 <Field label="Duration" name="hours" errors={errors}>
-                  <select {...field("hours")} defaultValue="2">
-                    {HOURS.map((h) => (
+                  <select {...field("hours")} value={hours} onChange={(e) => setHours(Number(e.target.value))}>
+                    {lengths.map((h) => (
                       <option key={h} value={h}>
                         {hoursLabel(h)}
                       </option>
                     ))}
                   </select>
                 </Field>
+                {pack && pack.services.length > 0 && (
+                  <p aria-live="polite" className="text-[0.875rem] leading-snug text-(--mute) sm:col-span-2">
+                    <span className="font-medium text-(--fg)">{hoursLabel(pack.hours)}</span> includes {pack.services.map((s) => s.title).join(", ")}
+                  </p>
+                )}
                 <Field label="Guests" name="guests" errors={errors}>
                   <input {...field("guests")} type="number" inputMode="numeric" min={1} max={MAX_GUESTS} step={1} defaultValue={4} required />
                 </Field>

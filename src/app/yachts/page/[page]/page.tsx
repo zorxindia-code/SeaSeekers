@@ -10,7 +10,7 @@ export const instant = false;
 
 type Props = { params: Promise<{ page: string }> };
 
-// The first page is /services; the build needs at least one address to check this route
+// The first page is /yachts; the build needs at least one address to check this route
 export const generateStaticParams = async () =>
   Array.from({ length: Math.max(1, servicePages(await publishedSite()) - 1) }, (_, i) => ({ page: String(i + 2) }));
 

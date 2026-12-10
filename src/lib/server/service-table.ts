@@ -26,7 +26,7 @@ export const toItem = (row: Row): ServiceItem => ({
   captain: row.captainId ?? "",
   crew: row.crew,
   fullDayPrice: row.fullDayPrice,
-  extras: Array.isArray(row.extras) ? row.extras : [],
+  packages: Array.isArray(row.packages) ? (row.packages as { hours: string; services?: string[] }[]).map((p) => ({ hours: String(p.hours), services: p.services ?? [] })) : [],
   routes: Array.isArray(row.routes) ? row.routes : [],
   safety: row.safety,
   offerPrice: row.offerPrice,
@@ -57,13 +57,15 @@ export function withItems(section: unknown, items: ServiceItem[]) {
  */
 export async function replaceServices(tx: Prisma.TransactionClient, items: ServiceItem[], by: string) {
   // what is there now, to write only what changed: moving one service or editing one no longer rewrites every row
-  const [rows, known, crew] = await Promise.all([
+  const [rows, known, crew, kinds] = await Promise.all([
     tx.service.findMany({ include: { amenities: { orderBy: { sortOrder: "asc" }, select: { amenityId: true } } } }),
     tx.amenity.findMany({ select: { id: true } }),
     tx.captain.findMany({ select: { id: true } }),
+    tx.category.findMany({ select: { id: true } }),
   ]);
   const amenities = new Set(known.map((a) => a.id));
   const captains = new Set(crew.map((c) => c.id));
+  const categories = new Set(kinds.map((c) => c.id));
   const bySlug = new Map(rows.map((r) => [r.slug, r]));
   const slugs = new Set(items.map((s) => s.slug));
   const gone = rows.filter((r) => !slugs.has(r.slug)).map((r) => r.id);
@@ -83,7 +85,8 @@ export async function replaceServices(tx: Prisma.TransactionClient, items: Servi
       captainId: s.captain && captains.has(s.captain) ? s.captain : null,
       crew: s.crew ?? "",
       fullDayPrice: s.fullDayPrice ?? "",
-      extras: s.extras ?? [],
+      // the services a package includes: one deleted while the form was open is left out
+      packages: (s.packages ?? []).map((p) => ({ hours: p.hours, services: (p.services ?? []).filter((id) => categories.has(id)) })),
       routes: s.routes ?? [],
       safety: s.safety ?? [],
       offerPrice: s.offerPrice ?? "",

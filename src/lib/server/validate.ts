@@ -67,6 +67,15 @@ function fieldSchema(f: Field): z.ZodType {
     case "list": {
       // an optional list was added later: services saved before it have none
       const list = f.optional ? items(f, objectSchema(f.of!)).default([]) : items(f, objectSchema(f.of!));
+      if (f.key === "packages")
+        // one package for each length of trip
+        return list.superRefine((rows, ctx) => {
+          const seen = new Set<unknown>();
+          rows.forEach(({ hours }, i) => {
+            if (seen.has(hours)) ctx.addIssue({ code: "custom", path: [i, "hours"], message: "Another package has these hours" });
+            seen.add(hours);
+          });
+        });
       if (!f.of!.some((x) => x.key === "slug")) return list;
       return list.superRefine((rows, ctx) => {
         const seen = new Set<unknown>();
@@ -80,12 +89,14 @@ function fieldSchema(f: Field): z.ZodType {
         });
       });
     }
+    case "categories":
     case "amenities":
-      // the ids of amenities a service picked; anything else is dropped, so older saved values never break the section
+      // the ids of amenities a service picked (or of the services a package includes); anything else is dropped, so older saved values never break the section
       return z.preprocess(
         (v) => (Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === "string" && uuidLike.test(x)))] : []),
         z.array(z.string()).max(f.maxItems ?? 20, `At most ${f.maxItems ?? 20}`),
       );
+    case "category":
     case "captain":
       // the id of the captain a service picked, or "" for none; anything else (added later, so text saved before has
       // none) is read as none. One that was deleted is dropped when the service is saved (service-table.ts).
@@ -112,7 +123,9 @@ function fieldSchema(f: Field): z.ZodType {
  * Fields taken out of a form. Text saved before still has them: they are dropped when it is read or saved, so the
  * section stays valid (strict about every other unknown key) instead of falling back to the starting text.
  */
-const RETIRED = new Set(["yacht"]); // services: the yacht a service was on, replaced by its own boats
+// services: the yacht a service was on, replaced by its own boats; the one service a yacht was under, replaced by
+// the services each package includes; the extras of a yacht, taken out of the form
+const RETIRED = new Set(["yacht", "category", "extras"]);
 
 const objectSchema = (fields: Field[]) => {
   const known = new Set(fields.map((f) => f.key));
@@ -190,6 +203,18 @@ export const captainSchema = z.strictObject({
     .default(""),
 });
 export const captainPatchSchema = captainSchema
+  .extend({ sortOrder: z.number().int().min(0).max(10_000) })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, "Nothing to change");
+
+/** A service as the website shows it (table Category): name, picture, about */
+export const categorySchema = z.strictObject({
+  title: oneLine(60),
+  slug,
+  photo: imagePath(),
+  about: plain(3000, true).default(""),
+});
+export const categoryPatchSchema = categorySchema
   .extend({ sortOrder: z.number().int().min(0).max(10_000) })
   .partial()
   .refine((v) => Object.keys(v).length > 0, "Nothing to change");

@@ -8,16 +8,16 @@ import SmoothScroll from "@/components/SmoothScroll";
 import { Footer } from "@/components/sections/Charter";
 import { breadcrumbLd, serviceListLd } from "@/lib/server/seo";
 import { getSite } from "@/lib/server/site";
-import { servicePages, servicesHref, servicesOn } from "@/lib/services";
+import { servicePages, servicesHref, servicesOf, servicesOn } from "@/lib/services";
 import Title, { Tagged } from "@/components/Title";
 
-/** One page of the services: /services, /services/page/2 … */
+/** One page of the services: /yachts, /yachts/page/2 … */
 export default async function ServiceList({ page }: { page: number }) {
   const site = await getSite();
-  const intro = site.content["services.intro"];
+  const intro = site.content["yachts.intro"];
   return (
     <>
-      <JsonLd data={[breadcrumbLd([{ name: intro.title.replace(/\s+/g, " "), path: "/services" }]), serviceListLd(servicesOn(site, page))]} />
+      <JsonLd data={[breadcrumbLd([{ name: intro.title.replace(/\s+/g, " "), path: "/yachts" }]), serviceListLd(servicesOn(site, page))]} />
       <SiteHeader site={site} home={false} />
       <PageTransition>
 <main id="top" tabIndex={-1} className="outline-none">
@@ -42,7 +42,8 @@ export default async function ServiceList({ page }: { page: number }) {
                 </li>
               ))}
             </ul>
-            <Pagination page={page} pages={servicePages(site)} href={servicesHref} label="Pages of services" />
+            {!servicesOf(site).length && <p className="t-lead text-(--mute)">Our yachts are on their way.</p>}
+            <Pagination page={page} pages={servicePages(site)} href={servicesHref} label="Pages of yachts" />
           </div>
         </section>
       </main>

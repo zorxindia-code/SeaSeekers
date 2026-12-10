@@ -158,7 +158,7 @@ describe("sectionSchema", () => {
   });
 });
 
-describe("service details (captain, crew, guests, pricing, extras, routes, safety)", () => {
+describe("service details (captain, crew, guests, pricing, routes, safety)", () => {
   const section = allSections.find((s) => s.key === "services.items")!;
   const first = defaults["services.items"].items[0];
   const parse = (change: Record<string, unknown>) =>
@@ -170,11 +170,6 @@ describe("service details (captain, crew, guests, pricing, extras, routes, safet
     crew: "2",
     price: "450",
     fullDayPrice: "8,000",
-    extras: [
-      { title: "Jet ski (1 hour)", price: "500" },
-      { title: "Floral decorations", price: "400" },
-      { title: "Inside balloon decorations & cake", price: "150" },
-    ],
     routes: [
       { title: "1 hour trip", stops: ["Inside Marina water canal", "JBR beach", "Ain Dubai"] },
       { title: "2 hour trip", stops: ["Inside the Palm Jumeirah", "Five beach", "Burj Al Arab"] },
@@ -189,14 +184,13 @@ describe("service details (captain, crew, guests, pricing, extras, routes, safet
     const item = (r.data as { items: Record<string, unknown>[] }).items[0];
     expect(item.fullDayPrice).toBe("8000");
     expect(item.routes).toHaveLength(3);
-    expect(item.extras).toHaveLength(3);
   });
 
   it("a service saved before these fields existed is still valid, with them empty", () => {
     const old = Object.fromEntries(Object.entries(first).filter(([k]) => !Object.keys(technema).includes(k) || k === "price"));
     const r = sectionSchema(section).safeParse({ ...defaults["services.items"], items: [old] });
     expect(r.success ? {} : issuesOf(r.error)).toEqual({});
-    expect((r.data as { items: Record<string, unknown>[] }).items[0]).toMatchObject({ captain: "", guests: "", extras: [], routes: [], safety: [] });
+    expect((r.data as { items: Record<string, unknown>[] }).items[0]).toMatchObject({ captain: "", guests: "", routes: [], safety: [] });
   });
 
   it("guests is one of the choices of its dropdown; anything else is read as not shown", () => {
@@ -225,10 +219,14 @@ describe("service details (captain, crew, guests, pricing, extras, routes, safet
     expect(parse({ captains: "1" }).success).toBe(false);
   });
 
+  it("extras saved before they were taken out are dropped, not rejected", () => {
+    const r = parse({ extras: [{ title: "Jet ski", price: "500" }] });
+    expect(r.success ? {} : issuesOf(r.error)).toEqual({});
+    expect((r.data as { items: Record<string, unknown>[] }).items[0]).not.toHaveProperty("extras");
+  });
+
   it.each([
     ["full day price", { fullDayPrice: "8000 AED" }, "items.0.fullDayPrice"],
-    ["an extra without a price", { extras: [{ title: "Jet ski", price: "" }] }, "items.0.extras.0.price"],
-    ["an extra with a price that is not a number", { extras: [{ title: "Jet ski", price: "free" }] }, "items.0.extras.0.price"],
     ["a route with no places", { routes: [{ title: "1 hour trip", stops: [] }] }, "items.0.routes.0.stops"],
     ["a route with no name", { routes: [{ title: "", stops: ["JBR"] }] }, "items.0.routes.0.title"],
   ])("rejects %s", (_, change, path) => {
@@ -249,5 +247,35 @@ describe("captainSchema", () => {
   });
   it("refuses other fields", () => {
     expect(captainSchema.safeParse({ name: "Ahmed", admin: true }).success).toBe(false);
+  });
+});
+
+describe("hour packages of a yacht", () => {
+  const section = allSections.find((s) => s.key === "services.items")!;
+  const first = defaults["services.items"].items[0];
+  const fishing = "0b9f8a52-6c1e-4a7e-9d2b-3f4c5d6e7f80";
+  const swimming = "1c0a9b63-7d2f-4b8f-8e3c-4a5d6e7f8091";
+  const parse = (packages: unknown) => sectionSchema(section).safeParse({ ...defaults["services.items"], items: [{ ...first, packages }] });
+  const saved = (packages: unknown) => (parse(packages).data as { items: { packages: unknown }[] }).items[0].packages;
+
+  it("keeps each package's hours and services, as they are saved to the database", () => {
+    const r = parse([
+      { hours: "1", services: [fishing] },
+      { hours: "3", services: [fishing, swimming] },
+    ]);
+    expect(r.success ? {} : issuesOf(r.error)).toEqual({});
+    expect(saved([{ hours: "3", services: [fishing, swimming] }])).toEqual([{ hours: "3", services: [fishing, swimming] }]);
+  });
+  it("refuses two packages of the same length", () => {
+    const twice = parse([
+      { hours: "2", services: [] },
+      { hours: "2", services: [] },
+    ]);
+    expect(twice.success ? {} : issuesOf(twice.error)).toHaveProperty("items.0.packages.1.hours");
+  });
+  it("a yacht saved before packages existed has none", () => {
+    const { packages: _, ...old } = { ...first, packages: [] };
+    const r = sectionSchema(section).safeParse({ ...defaults["services.items"], items: [old] });
+    expect((r.data as { items: { packages: unknown }[] }).items[0].packages).toEqual([]);
   });
 });

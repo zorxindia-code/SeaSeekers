@@ -32,7 +32,7 @@ export function Welcome({ site }: { site: Site }) {
                 {welcome.body}
               </Tagged>
               <div data-step="fade-left" className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-4">
-                <a href="#yachts" className={BTN_GOLD}>
+                <a href="/yachts" className={BTN_GOLD}>
                   {welcome.cta}
                 </a>
                 <a href={whatsapp(site.content.business)} {...out} className={LINK}>
