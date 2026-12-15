@@ -1,21 +1,53 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { askToClose, confirmAction, toast } from "@/lib/notify";
 import { send } from "@/lib/studio/client";
-import { Badge, CARD, DANGER, GOLD, INPUT, LINE, Modal, Note } from "./ui";
+import { Badge, CARD, DANGER, GOLD, Icon, INPUT, LINE, Modal, Note } from "./ui";
 
 type Role = "ADMIN" | "SEO";
 type Account = { id: string; name: string; email: string; role: Role; active: boolean; lastLogin: string | null };
 
-function Input({ label, error, hint, ...props }: { label: string; error?: string; hint?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+/** A field with its label. A password has a button that shows what was typed, and hides it again. */
+function Input({ label, error, hint, type, ...props }: { label: string; error?: string; hint?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+  const id = useId();
+  const [shown, setShown] = useState(false);
+  const password = type === "password";
+  const note = error ?? hint;
   return (
-    <label className="block">
-      <span className="mb-1.5 block text-[0.875rem] font-medium">{label}</span>
-      <input {...props} aria-invalid={!!error} className={INPUT} />
-      {(error || hint) && <span className={`mt-1.5 block text-[0.8125rem] ${error ? "text-[#a52a2a]" : "text-(--mute)"}`}>{error ?? hint}</span>}
-    </label>
+    <div>
+      <label htmlFor={id} className="mb-1.5 block text-[0.875rem] font-medium">
+        {label}
+      </label>
+      <div className="relative">
+        <input
+          {...props}
+          id={id}
+          type={password && shown ? "text" : type}
+          aria-invalid={!!error}
+          aria-describedby={note ? `${id}-note` : undefined}
+          className={`${INPUT} ${password ? "pr-12!" : ""}`}
+          {...(password && { spellCheck: false, autoCapitalize: "none" })}
+        />
+        {password && (
+          <button
+            type="button"
+            onClick={() => setShown(!shown)}
+            aria-label={shown ? "Hide password" : "Show password"}
+            title={shown ? "Hide password" : "Show password"}
+            className="absolute inset-y-0 right-0 grid w-12 cursor-pointer place-items-center rounded-r-[0.8rem] text-(--mute) transition-colors hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--accent)"
+          >
+            <Icon name={shown ? "eyeoff" : "eye"} className="size-5" />
+          </button>
+        )}
+      </div>
+      {note && (
+        <span id={`${id}-note`} className={`mt-1.5 block text-[0.8125rem] ${error ? "text-[#a52a2a]" : "text-(--mute)"}`}>
+          {note}
+        </span>
+      )}
+    </div>
   );
 }
 
