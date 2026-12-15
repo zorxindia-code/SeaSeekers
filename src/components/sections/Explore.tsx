@@ -56,12 +56,18 @@ export async function Yachts({ site }: { site: Site }) {
       },
     ];
   });
+  // neither a service nor one of the first yachts: the showcase needs at least one
+  const showcase = shown.length ? shown : items;
   return (
     <section id="services" data-tone="foam" className="relative overflow-hidden py-[clamp(2rem,3.5vw,3.5rem)]">
       <div className="container-x relative z-10 mb-[clamp(1rem,2.5vw,2rem)]">
         <Title heading={yachts} as="h2" data-lines className="display max-w-[18em] t-section" />
       </div>
-      <YachtShowcase items={shown.length ? shown : items} />
+      {showcase.length ? (
+        <YachtShowcase items={showcase} />
+      ) : (
+        <p className="container-x relative z-10 t-lead text-(--mute)">Our services are on their way.</p>
+      )}
     </section>
   );
 }
