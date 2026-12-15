@@ -51,7 +51,7 @@ export function readSection<K extends SectionKey>(key: K, stored: unknown): Sect
 }
 
 /** An editor in preview: the draft cookie alone is not enough, they must be signed in */
-const previewing = async () => (await draftMode()).isEnabled && (await getUser()) !== null;
+const previewing = async () => (await draftMode()).isEnabled && (await getUser("SEO")) !== null;
 
 async function readSite(drafts: boolean): Promise<Site> {
   const [entries, media, posts] = await Promise.all([

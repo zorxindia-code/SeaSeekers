@@ -4,7 +4,7 @@ import { z } from "zod";
 // route() looks up the session in the database and drops Next's cache: both are replaced here, and the pino logger
 // with spies, so a test can see what was logged
 const getUser = vi.fn();
-vi.mock("@/lib/server/session", () => ({ getUser: () => getUser() }));
+vi.mock("@/lib/server/session", () => ({ getRequestUser: () => getUser() }));
 vi.mock("@/lib/server/refresh", () => ({ refreshStudio: vi.fn() }));
 vi.mock("@/lib/server/log", () => ({ log: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }));
 

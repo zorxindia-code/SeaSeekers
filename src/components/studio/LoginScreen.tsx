@@ -6,9 +6,8 @@ import { getUser, homeOf } from "@/lib/server/session";
 
 /** The sign-in page of /admin (admins only) or /studio (SEO specialists only) */
 export default async function LoginScreen({ area, next }: { area: "ADMIN" | "SEO"; next?: string | string[] }) {
-  const user = await getUser();
-  if (user) redirect(homeOf(user.role));
   const home = homeOf(area);
+  if (await getUser(area)) redirect(home);
   // only back to a page of this area, never to another site
   const back = typeof next === "string" && new RegExp(`^${home}(/[\\w/-]*)?$`).test(next) ? next : home;
   const admin = area === "ADMIN";

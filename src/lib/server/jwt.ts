@@ -3,7 +3,11 @@ import { SignJWT, jwtVerify } from "jose";
 // The session cookie is a signed JWT that carries the session id. The signature is checked in src/proxy.ts on every
 // studio request; the session itself is then looked up in the database (session.ts), so it can be ended at any time.
 
-export const COOKIE = "ss_session";
+/**
+ * A cookie for each area: the admin panel and the SEO studio can be open in one browser, each with its own account.
+ * Signing in to one leaves the other as it is.
+ */
+export const COOKIES = { ADMIN: "ss_session_admin", SEO: "ss_session_seo" } as const;
 const ISSUER = "seaseekers";
 const AUDIENCE = "seaseekers-studio";
 

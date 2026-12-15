@@ -1,7 +1,7 @@
 import { ApiError } from "@/lib/server/api";
 import { db } from "@/lib/server/db";
 import { log } from "@/lib/server/log";
-import { getUser } from "@/lib/server/session";
+import { getRequestUser } from "@/lib/server/session";
 
 // Every booking as a CSV file, for "Download report" on the admin's overview. Admins only: names and phone numbers.
 
@@ -12,7 +12,7 @@ const cell = (v: unknown) => {
 };
 
 export async function GET() {
-  const user = await getUser();
+  const user = await getRequestUser("ADMIN");
   if (!user || user.role !== "ADMIN") {
     const e = new ApiError(user ? 403 : 401, user ? "Only an admin can do this" : "Please sign in again");
     return Response.json({ error: e.message }, { status: e.status, headers: { "Cache-Control": "no-store" } });

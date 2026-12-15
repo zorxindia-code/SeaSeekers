@@ -44,7 +44,7 @@ export const POST = openRoute(async (request) => {
   await db.loginAttempt.update({ where: { id: attempt.id }, data: { success: true } });
   await db.loginAttempt.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - KEEP) } } });
   await db.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
-  await startSession(user.id, { ip, userAgent: request.headers.get("user-agent") });
+  await startSession(user, { ip, userAgent: request.headers.get("user-agent") });
   refreshUsers(); // "last signed in" on the users page
   log.info({ ip, userId: user.id }, "signed in");
 });

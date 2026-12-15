@@ -27,7 +27,7 @@ async function keepAnAdmin(tx: Tx) {
 export const PATCH = route<{ id: string }>(async (request, { params }) => {
   const { password, ...data } = await body(request, userPatchSchema);
   const passwordHash = password && (await hashPassword(password));
-  const current = (await getSessionId()) ?? undefined;
+  const current = (await getSessionId("ADMIN")) ?? undefined;
   await db.$transaction(async (tx) => {
     await inTurn(tx);
     const user = await find(tx, params.id);

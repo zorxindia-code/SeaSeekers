@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/server/db";
-import { COOKIE, verifyToken } from "@/lib/server/jwt";
+import { COOKIES, verifyToken } from "@/lib/server/jwt";
 import { sameOrigin } from "@/lib/server/origin";
 import { pagesOf, readServicesPage } from "@/lib/services";
 
@@ -133,7 +133,13 @@ export async function proxy(request: NextRequest) {
   if (api && !["GET", "HEAD"].includes(request.method) && !sameOrigin(request))
     return secured(NextResponse.json({ error: "Not allowed from another site" }, { status: 403 }));
 
-  if (OPEN.has(pathname) || (await verifyToken(request.cookies.get(COOKIE)?.value))) return secured(NextResponse.next());
+  // a page needs the session of its own area; the API is shared by both, and picks the session itself (session.ts)
+  const names = api ? Object.values(COOKIES) : [top === "admin" ? COOKIES.ADMIN : COOKIES.SEO];
+  const signedIn = async () => {
+    for (const name of names) if (await verifyToken(request.cookies.get(name)?.value)) return true;
+    return false;
+  };
+  if (OPEN.has(pathname) || (await signedIn())) return secured(NextResponse.next());
 
   if (api) return secured(NextResponse.json({ error: "Please sign in again" }, { status: 401 }));
   const area = top === "admin" ? "/admin" : "/studio"; // each area has a sign-in page of its own

@@ -3,7 +3,7 @@ import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import type { Role } from "@/generated/prisma/client";
 import { log } from "./log";
-import { getUser, type SessionUser } from "./session";
+import { getRequestUser, type SessionUser } from "./session";
 import { refreshStudio } from "./refresh";
 import { issuesOf } from "./validate";
 
@@ -56,7 +56,7 @@ export function route<P = Record<string, never>>(
 ) {
   return async (request: Request, ctx: Ctx<P>) => {
     try {
-      const user = await getUser();
+      const user = await getRequestUser(roles?.[0]);
       if (!user) throw new ApiError(401, "Please sign in again");
       const what = { userId: user.id, method: request.method, path: new URL(request.url).pathname };
       if (roles && !roles.includes(user.role)) {
