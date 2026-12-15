@@ -120,6 +120,33 @@ function NewUser({ onClose }: { onClose: () => void }) {
   );
 }
 
+function EditUser({ account, onClose }: { account: Account; onClose: () => void }) {
+  const guard = useCloseGuard(onClose, "The changes will not be saved.");
+  const router = useRouter();
+  const f = useForm(
+    "PATCH",
+    `/api/studio/users/${account.id}`,
+    () => {
+      onClose();
+      router.refresh();
+    },
+    {},
+    "User changed",
+  );
+  return (
+    <Modal title={`Edit ${account.name}`} onClose={guard.close}>
+      <form onSubmit={f.submit} onInput={guard.onInput} className="space-y-5">
+        <Input label="Name" name="name" defaultValue={account.name} required error={f.errors.name} />
+        <Input label="Email" name="email" type="email" defaultValue={account.email} required error={f.errors.email} hint="They sign in with this email" />
+        <button type="submit" className={GOLD} disabled={f.busy}>
+          Save
+        </button>
+        <Note text={f.error} bad />
+      </form>
+    </Modal>
+  );
+}
+
 function NewPassword({ account, onClose }: { account: Account; onClose: () => void }) {
   const f = useForm("PATCH", `/api/studio/users/${account.id}`, onClose, {}, `New password set for ${account.name}`);
   const guard = useCloseGuard(onClose, "The new password will not be set.");
@@ -139,6 +166,7 @@ function NewPassword({ account, onClose }: { account: Account; onClose: () => vo
 export function UserList({ accounts, me }: { accounts: Account[]; me: string }) {
   const router = useRouter();
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<Account | null>(null);
   const [resetting, setResetting] = useState<Account | null>(null);
   const [error, setError] = useState("");
 
@@ -170,7 +198,7 @@ export function UserList({ accounts, me }: { accounts: Account[]; me: string }) 
                 } ${a.active ? "" : "opacity-50"}`}
               >
                 {a.name
-                  .split(/s+/)
+                  .split(/\s+/)
                   .map((w) => w[0])
                   .join("")
                   .slice(0, 2)
@@ -195,7 +223,10 @@ export function UserList({ accounts, me }: { accounts: Account[]; me: string }) 
                   onChange: (e) => run("PATCH", a.id, { role: e.target.value }, `${a.name} is now ${e.target.value === "ADMIN" ? "an admin" : "an SEO specialist"}`),
                 })}
               </div>
-              <div className={`grid gap-2 sm:flex sm:flex-wrap ${a.id === me ? "grid-cols-1" : "grid-cols-3"}`}>
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                <button type="button" className={`${LINE} max-sm:justify-center max-sm:px-2 max-sm:text-[0.8125rem]`} onClick={() => setEditing(a)}>
+                  Edit
+                </button>
                 <button type="button" className={`${LINE} max-sm:justify-center max-sm:px-2 max-sm:text-[0.8125rem]`} onClick={() => setResetting(a)}>
                   <span className="sm:hidden">{a.id === me ? "New password" : "Password"}</span>
                   <span className="max-sm:hidden">New password</span>
@@ -240,6 +271,7 @@ export function UserList({ accounts, me }: { accounts: Account[]; me: string }) 
         ))}
       </ul>
       {adding && <NewUser onClose={() => setAdding(false)} />}
+      {editing && <EditUser account={editing} onClose={() => setEditing(null)} />}
       {resetting && <NewPassword account={resetting} onClose={() => setResetting(null)} />}
     </>
   );

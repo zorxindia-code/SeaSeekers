@@ -178,7 +178,7 @@ export const loginSchema = z.strictObject({ email, password: z.string().min(1, "
 export const passwordSchema = z.strictObject({ current: z.string().min(1, "This is required").max(200), password });
 export const newUserSchema = z.strictObject({ name: oneLine(80), email, role, password });
 export const userPatchSchema = z
-  .strictObject({ name: oneLine(80), role, active: z.boolean(), password })
+  .strictObject({ name: oneLine(80), email, role, active: z.boolean(), password })
   .partial()
   .refine((v) => Object.keys(v).length > 0, "Nothing to change");
 export const seedUserSchema = z.strictObject({ email, password });

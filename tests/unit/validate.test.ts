@@ -106,6 +106,8 @@ describe("users and sign-in", () => {
   it("a change with nothing in it is refused", () => {
     expect(userPatchSchema.safeParse({}).success).toBe(false);
     expect(userPatchSchema.safeParse({ active: false }).success).toBe(true);
+    expect(userPatchSchema.parse({ name: "Sara", email: " Sara@Example.com " })).toEqual({ name: "Sara", email: "sara@example.com" });
+    expect(userPatchSchema.safeParse({ email: "not an email" }).success).toBe(false);
     expect(bookingPatchSchema.safeParse({}).success).toBe(false);
     expect(bookingPatchSchema.safeParse({ status: "CONFIRMED" }).success).toBe(true);
     expect(bookingPatchSchema.safeParse({ status: "LOST" }).success).toBe(false);
