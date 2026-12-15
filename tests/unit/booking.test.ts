@@ -1,5 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { bookingMessage, dayLabel, dubaiDay, HOURS, hoursLabel, MAX_GUESTS, STATUSES, STATUS_LABEL, time24, timeLabel } from "@/lib/booking";
+import { bookingMessage, dayLabel, dubaiDay, HOURS, hoursLabel, likeText, MAX_GUESTS, pageNumber, STATUSES, STATUS_LABEL, time24, timeLabel } from "@/lib/booking";
+
+describe("what is typed in a search", () => {
+  it("is looked for as it is, never as a wildcard", () => {
+    expect(likeText(" 50% off_now\\ ")).toBe("50\\% off\\_now\\\\");
+    expect(likeText("a\0b")).toBe("ab");
+    expect(likeText("' OR 1=1--")).toBe("' OR 1=1--"); // quotes are no danger: the database gets it as a value
+  });
+  it.each([
+    [NaN, 1],
+    [-5, 1],
+    [0, 1],
+    [2.7, 2],
+    [Infinity, 1_000_000],
+    [1e300, 1_000_000],
+  ])("page %d → %d", (asked, page) => expect(pageNumber(asked)).toBe(page));
+});
 
 describe("hoursLabel", () => {
   it.each([

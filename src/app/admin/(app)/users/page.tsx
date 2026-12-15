@@ -1,3 +1,4 @@
+import { pageNumber } from "@/lib/booking";
 import type { Metadata } from "next";
 import { UserList } from "@/components/studio/Accounts";
 import Heading from "@/components/studio/Heading";
@@ -13,8 +14,7 @@ const when = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: 
 const href = (page: number) => (page > 1 ? `/admin/users?page=${page}` : "/admin/users");
 
 export default async function Users({ searchParams }: { searchParams: Promise<{ page?: string | string[] }> }) {
-  const asked = Number((await searchParams).page);
-  const wanted = Number.isInteger(asked) && asked > 0 ? asked : 1;
+  const wanted = pageNumber(Number((await searchParams).page));
   // read while the session is checked; past the last page (after a delete, say): the last one
   const [me, { total, pages, page, users }] = await withUser("ADMIN", () => usersPage(wanted, PER_PAGE));
   const first = (page - 1) * PER_PAGE + 1;

@@ -7,6 +7,8 @@ import type { Field, Section } from "@/lib/studio/fields";
 import { IMAGE_SRC } from "@/lib/images";
 
 const CONTROL = new RegExp("[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f]");
+/** Half of an emoji or other letter (a lone surrogate): no real text has one, and JSON columns and web addresses refuse it */
+const BROKEN = new RegExp("\\p{Cs}", "u");
 
 const plain = (max: number, optional = false) =>
   z
@@ -14,7 +16,7 @@ const plain = (max: number, optional = false) =>
     .trim()
     .max(max, `Keep it under ${max} characters`)
     .refine((s) => optional || s.length > 0, "This is required")
-    .refine((s) => !CONTROL.test(s), "Contains characters that are not allowed");
+    .refine((s) => !CONTROL.test(s) && !BROKEN.test(s), "Contains characters that are not allowed");
 const oneLine = (max: number, optional = false) => plain(max, optional).refine((s) => !/[\r\n]/.test(s), "Must be a single line");
 
 /** http(s), mailto, tel, a path of this site, or #section. Never javascript: and the like. */

@@ -1,5 +1,14 @@
 // What the booking form asks for, shared by the form, the API and the studio
 
+/**
+ * What was typed in a search, for a database LIKE: "%" and "_" are looked for as they are, not as "anything", and the
+ * NUL character, which PostgreSQL refuses, is left out.
+ */
+export const likeText = (s: string) => s.replace(/\0/g, "").trim().replace(/[\\%_]/g, "\\$&");
+
+/** A page number out of an address: whole, from 1, and never more than the database can count */
+export const pageNumber = (n: number) => Math.min(1_000_000, Math.max(1, Math.floor(n) || 1));
+
 export const STATUSES = ["NEW", "CONFIRMED", "DONE", "CANCELLED"] as const;
 export type BookingStatus = (typeof STATUSES)[number];
 export const STATUS_LABEL: Record<BookingStatus, string> = { NEW: "New", CONFIRMED: "Confirmed", DONE: "Done", CANCELLED: "Cancelled" };

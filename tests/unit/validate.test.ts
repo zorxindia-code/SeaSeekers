@@ -47,11 +47,18 @@ describe("bookingSchema", () => {
     ["empty name", { name: "   " }, "name"],
     ["two-line name", { name: "Ali\nBob" }, "name"],
     ["control character", { name: "Ali\u0007" }, "name"],
+    ["half a character", { name: "Ali\ud800" }, "name"],
+    ["SQL in the date", { date: "2026-12-10'; DROP TABLE x;--" }, "date"],
+    ["a query object for text", { name: { contains: "" } }, "name"],
     ["bad service address", { service: "Yacht Rental" }, "service"],
   ])("rejects %s", (_, change, field) => {
     const r = bookingSchema.safeParse({ ...booking, ...change });
     expect(r.success).toBe(false);
     expect(Object.keys(issuesOf(r.error!))).toContain(field);
+  });
+
+  it("keeps whole emoji and other scripts", () => {
+    expect(bookingSchema.parse({ ...booking, name: "മലയാളം علي 🛥️" }).name).toBe("മലയാളം علي 🛥️");
   });
 
   it("rejects fields it does not know", () => {

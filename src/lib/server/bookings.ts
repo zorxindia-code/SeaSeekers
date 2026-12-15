@@ -1,7 +1,7 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import type { BookingRow } from "@/components/studio/BookingList";
-import { dayLabel, hoursLabel, STATUSES, timeLabel, type BookingStatus } from "@/lib/booking";
+import { dayLabel, hoursLabel, likeText, pageNumber, STATUSES, timeLabel, type BookingStatus } from "@/lib/booking";
 import { fleetPhotos } from "@/lib/fleet";
 import { defaults } from "@/lib/studio/defaults";
 import { cacheLife, cacheTag } from "next/cache";
@@ -70,15 +70,16 @@ export async function latestBookings(take = 5) {
 export async function findBookings({ status, search, page }: { status?: BookingStatus; search: string; page: number }) {
   "use cache";
   untilBooked();
+  const text = likeText(search);
   const where: Prisma.BookingWhereInput = {
     status,
-    OR: search
-      ? (["ref", "name", "email", "phone", "serviceTitle"] as const).map((key) => ({ [key]: { contains: search, mode: "insensitive" as const } }))
+    OR: text
+      ? (["ref", "name", "email", "phone", "serviceTitle"] as const).map((key) => ({ [key]: { contains: text, mode: "insensitive" as const } }))
       : undefined,
   };
   const pageOf = (at: number) => db.booking.findMany({ where, orderBy: { createdAt: "desc" }, skip: (at - 1) * PER_PAGE, take: PER_PAGE });
   // the count and the page asked for together: one round trip to the database, not two
-  const wanted = Math.max(1, page);
+  const wanted = pageNumber(page);
   const [total, found] = await Promise.all([db.booking.count({ where }), pageOf(wanted)]);
   const pages = Math.max(1, Math.ceil(total / PER_PAGE));
   const at = Math.min(wanted, pages); // past the last page: the last one
