@@ -32,6 +32,8 @@ function HeroIntro({ hero }: { hero: Site["content"]["home.hero"] }) {
       >
         <span className="block">{hero.line1}</span>
         <span className="block italic">{hero.line2}</span>
+        {/* what the site is about, in the one H1 of the page: the name alone tells Google nothing */}
+        <span className="mt-5 block font-sans text-[clamp(1rem,1.6vw,1.375rem)] font-medium leading-snug tracking-normal">Yacht rental in Dubai</span>
       </H>
       <div className="mt-6 flex flex-col gap-5 sm:mt-8 sm:flex-row sm:items-end sm:justify-between">
         <Tagged tag={hero.bodyTag} as="p" className="max-w-sm text-sm leading-relaxed text-white/80">

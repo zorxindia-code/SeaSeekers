@@ -223,7 +223,7 @@ export const pages: Page[] = [
       {
         key: "home.faq", label: "FAQ", anchor: "faq", fields: [ ...heading(), area("body", "Text", { max: 400 }),
           bodyTag(),
-          itemTag("Tag of the questions", "Div"),
+          itemTag("Tag of the questions"),
           list("items", "Questions", "Question", [text("q", "Question", { max: 240 }), area("a", "Answer")]),
         ],
       },

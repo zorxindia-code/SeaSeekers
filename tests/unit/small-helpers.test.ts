@@ -3,7 +3,7 @@ import { BOAT_STATUSES, BOAT_STATUS_HINT, BOAT_STATUS_LABEL, isOnWebsite } from 
 import { FLEET, fleetPhotos } from "@/lib/fleet";
 import { IMAGE_SRC, imageKey } from "@/lib/images";
 import { book, contact, whatsapp } from "@/lib/links";
-import { altIssue, descriptionIssue, seoIssues, titleIssue } from "@/lib/studio/seo";
+import { altIssue, descriptionIssue, fitDescription, inDubai, seoIssues, titleIssue } from "@/lib/studio/seo";
 import { tourSlug } from "@/lib/tours";
 import type { Sections } from "@/lib/studio/defaults";
 
@@ -104,6 +104,19 @@ describe("studio SEO checks", () => {
     expect(descriptionIssue("x".repeat(69))).toBe("Description too short");
     expect(descriptionIssue("x".repeat(70))).toBeNull();
     expect(descriptionIssue("x".repeat(161))).toBe("Description too long");
+  });
+  it("fitDescription fills up to 160 characters and never cuts a word", () => {
+    expect(fitDescription("Short.", "More.", "x".repeat(160))).toBe("Short. More.");
+    expect(fitDescription("", "Only this.")).toBe("Only this.");
+    const first = `${"word ".repeat(18)}end.`;
+    expect(fitDescription(`${first} ${"more ".repeat(30)}`)).toBe(first);
+    const cut = fitDescription("word ".repeat(50));
+    expect(cut.length).toBeLessThanOrEqual(160);
+    expect(cut).toMatch(/word…$/);
+  });
+  it("inDubai says the place once", () => {
+    expect(inDubai("Diving")).toBe("Diving in Dubai");
+    expect(inDubai("Dubai Marina cruise")).toBe("Dubai Marina cruise");
   });
   it("seoIssues lists only the problems", () => {
     expect(seoIssues({ title: "x".repeat(40), description: "x".repeat(100) })).toEqual([]);

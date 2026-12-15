@@ -8,8 +8,9 @@ import SmoothScroll from "@/components/SmoothScroll";
 import { Footer } from "@/components/sections/Charter";
 import { paragraphs } from "@/lib/categories";
 import { getCategory, publishedCategories } from "@/lib/server/categories";
-import { breadcrumbLd, pageMetadata } from "@/lib/server/seo";
+import { breadcrumbLd, categoryLd, pageMetadata } from "@/lib/server/seo";
 import { getSite } from "@/lib/server/site";
+import { fitDescription, inDubai } from "@/lib/studio/seo";
 
 // Waits for the service instead of streaming it in, so an unknown address answers with a real 404
 export const instant = false;
@@ -22,12 +23,16 @@ export const generateStaticParams = async () => {
   return slugs.length ? slugs : [{ slug: "none" }];
 };
 
+const describe = ({ title, about }: { title: string; about: string }) => {
+  const [first = "", ...more] = paragraphs(about);
+  return fitDescription(first, ...more, `${inDubai(title)} with Sea Seakers Yachts & Boats.`);
+};
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const c = await getCategory((await params).slug);
   if (!c) return { title: "Not found", robots: { index: false } };
-  const first = paragraphs(c.about)[0] ?? "";
   return pageMetadata(
-    { title: `${c.title} in Dubai | Sea Seakers Yachts`, description: first.slice(0, 160) || `${c.title} with Sea Seakers in Dubai.`, image: c.photo },
+    { title: `${inDubai(c.title)} | Sea Seakers Yachts`, description: describe(c), image: c.photo },
     `/services/${c.slug}`,
   );
 }
@@ -40,6 +45,7 @@ export default async function ServicePage({ params }: Props) {
     <>
       <JsonLd
         data={[
+          categoryLd(c, describe(c)),
           breadcrumbLd([
             { name: "Services", path: "/#services" },
             { name: c.title, path: `/services/${c.slug}` },
@@ -53,13 +59,13 @@ export default async function ServicePage({ params }: Props) {
             {c.photo && <Image src={c.photo} alt={site.alts[c.photo] || c.title} fill preload fetchPriority="high" sizes="100vw" className="object-cover" />}
             <span className="stage-shade" />
             <div className="container-x relative text-white">
-              <h1 className="display t-hero">{c.title}</h1>
+              <h1 className="display t-hero">{inDubai(c.title)}</h1>
             </div>
           </section>
           <section data-after-hero data-tone="foam" className="py-16 md:py-24">
             <div className="container-x max-w-3xl">
               <h2 data-aos="fade-up" className="font-serif text-[1.6rem]">
-                About this service
+                About {c.title}
               </h2>
               <div data-aos="fade-up" className="mt-5 space-y-5 t-lead text-(--mute)">
                 {paragraphs(c.about).map((p, i) => (

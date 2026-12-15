@@ -119,9 +119,20 @@ export default function YachtShowcase({ items }: { items: ShowcaseItem[] }) {
                     </ViewTransition>
                   </Link>
                 ) : (
-                  <button type="button" tabIndex={-1} onClick={() => setAt(i)} className="absolute inset-0 overflow-hidden rounded-port">
+                  // a link, so Google finds the page of each one; a click brings it to the front first
+                  <Link
+                    href={it.href}
+                    prefetch={false}
+                    tabIndex={-1}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setAt(i);
+                    }}
+                    className="absolute inset-0 overflow-hidden rounded-port"
+                  >
                     {picture}
-                  </button>
+                    <span className="sr-only">{it.title}</span>
+                  </Link>
                 )}
               </div>
             );

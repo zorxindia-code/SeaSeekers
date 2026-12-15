@@ -108,7 +108,7 @@ export function Faq({ site }: { site: Site }) {
             >
               <summary className="flex cursor-pointer list-none items-center gap-4 px-5 py-4 text-[1rem] leading-snug outline-offset-4 focus-visible:outline-2 focus-visible:outline-(--accent) sm:px-6 [&::-webkit-details-marker]:hidden">
                 <span className="w-7 shrink-0 font-semibold tabular-nums text-(--accent)">{String(i + 1).padStart(2, "0")}</span>
-                <Tagged tag={faq.itemTag} as="div" className="flex-1 font-medium">
+                <Tagged tag={faq.itemTag} as="h3" className="flex-1 font-medium">
                   {f.q}
                 </Tagged>
                 <span
@@ -146,7 +146,8 @@ export function Footer({ site, home = true }: { site: Site; home?: boolean }) {
             <p className="mt-4 max-w-sm leading-relaxed text-white/65">{footer.body}</p>
           </div>
           <address data-aos="fade-up" data-aos-delay="120" className="not-italic lg:col-span-4">
-            <h2 className="text-white/60">Get in touch</h2>
+            {/* not headings: they are the same on every page, and say nothing about this one */}
+            <p className="text-white/60">Get in touch</p>
             <ul className="mt-5 space-y-2 font-serif text-[1.15rem]">
               {contact.map((l) => (
                 <li key={l.href}>
@@ -164,7 +165,7 @@ export function Footer({ site, home = true }: { site: Site; home?: boolean }) {
               { title: "Follow", links: follow, ext: out },
             ].map((g) => (
               <nav key={g.title} aria-label={g.title}>
-                <h2 className="text-white/60">{g.title}</h2>
+                <p className="text-white/60">{g.title}</p>
                 <ul className="mt-5 space-y-2.5">
                   {g.links.map((l) => (
                     <li key={l.label}>

@@ -3,6 +3,9 @@ import type { Metadata } from "next";
 import { company } from "@/lib/content";
 import { whatsapp } from "@/lib/links";
 import { priceOf, type Service } from "@/lib/services";
+import type { CategoryRow } from "@/lib/categories";
+import { inDubai } from "@/lib/studio/seo";
+import { tourSlug, type Tour } from "@/lib/tours";
 import { siteUrl, type PublicPost, type Site } from "./site";
 
 type Seo = { title: string; description: string; image: string; noindex?: boolean };
@@ -19,12 +22,12 @@ export function pageMetadata({ title, description, image, noindex }: Seo, path: 
   };
 }
 
-const BUSINESS = { "@id": siteUrl("/#business") };
+// Each page says who the business is, not only its @id: Google reads a page on its own
+const BUSINESS = { "@type": "LocalBusiness", "@id": siteUrl("/#business"), name: company.name, url: siteUrl() };
 
 export function businessLd({ content: { business: b, "home.seo": seo } }: Site) {
   return {
     "@context": "https://schema.org",
-    "@type": "LocalBusiness",
     ...BUSINESS,
     name: b.name,
     legalName: b.legal,
@@ -71,8 +74,30 @@ export const serviceLd = (service: Service, { content: { business } }: Site) => 
   url: siteUrl(`/yachts/${service.slug}`),
   image: service.photos.map((p) => siteUrl(p)),
   areaServed: { "@type": "City", name: "Dubai" },
-  provider: { "@type": "LocalBusiness", ...BUSINESS, name: business.name, url: siteUrl(), telephone: business.mobile },
+  provider: { ...BUSINESS, name: business.name, telephone: business.mobile },
   ...offerOf(service),
+});
+
+/** A service of the Services page (/services/…), which has no price of its own */
+export const categoryLd = (c: CategoryRow, description: string) => ({
+  "@context": "https://schema.org",
+  "@type": "Service",
+  name: inDubai(c.title),
+  description,
+  url: siteUrl(`/services/${c.slug}`),
+  image: c.photo ? siteUrl(c.photo) : undefined,
+  areaServed: { "@type": "City", name: "Dubai" },
+  provider: BUSINESS,
+});
+
+export const tourLd = (tour: Tour, description: string) => ({
+  "@context": "https://schema.org",
+  "@type": "TouristTrip",
+  name: `${tour.name} yacht tour`,
+  description,
+  url: siteUrl(`/tours/${tourSlug(tour.name)}`),
+  image: siteUrl(tour.image),
+  provider: BUSINESS,
 });
 
 /** The price, for Google: only when one is given */

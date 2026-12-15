@@ -21,6 +21,7 @@ import { amenitiesOf } from "@/lib/server/amenities";
 import { captainName } from "@/lib/server/captains";
 import { availableBoats } from "@/lib/server/boats";
 import OfferPrice from "@/components/OfferPrice";
+import { fitDescription, inDubai } from "@/lib/studio/seo";
 import { getService, servicesOf, yachtsFor } from "@/lib/services";
 
 // Waits for the service instead of streaming it in, so an unknown address answers with a real 404
@@ -42,8 +43,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!service) return { title: "Not found", robots: { index: false } };
   return pageMetadata(
     {
-      title: service.seoTitle || `${service.title} in Dubai | Sea Seakers Yachts`,
-      description: service.seoDescription || `${service.summary} Book it in Dubai with Sea Seakers on WhatsApp.`,
+      title: service.seoTitle || `${inDubai(service.title)} | Sea Seakers Yachts`,
+      description: service.seoDescription || fitDescription(service.summary, "Book it in Dubai with Sea Seakers on WhatsApp."),
       image: service.photos[0],
     },
     `/yachts/${service.slug}`,
@@ -112,7 +113,7 @@ export default async function ServicePage({ params }: Props) {
                 <h1 className="display t-section">{service.title}</h1>
                 <OfferPrice service={service} />
                 <ServiceFacts service={service} captain={captain} />
-                <h2 data-aos="fade-up" className="mt-5 font-serif text-[1.35rem]">About this yacht</h2>
+                <h2 data-aos="fade-up" className="mt-5 font-serif text-[1.35rem]">About {service.title}</h2>
                 <div data-aos="fade-up" className="mt-2 space-y-3 t-lead text-(--mute)">
                   {service.body.map((p, i) => (
                     <p key={i}>{p}</p>

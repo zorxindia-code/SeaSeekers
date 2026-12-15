@@ -12,11 +12,12 @@ import SmoothScroll from "@/components/SmoothScroll";
 import { Footer } from "@/components/sections/Charter";
 import { book, whatsapp } from "@/lib/links";
 import { LINK } from "@/lib/motion";
-import { breadcrumbLd, pageMetadata } from "@/lib/server/seo";
-import { getSite, publishedSite } from "@/lib/server/site";
+import { breadcrumbLd, pageMetadata, tourLd } from "@/lib/server/seo";
+import { getSite, publishedSite, type Site } from "@/lib/server/site";
 import { bookableNames } from "@/lib/server/boats";
 import { getService } from "@/lib/services";
-import { getTour, tourSlug, toursOf } from "@/lib/tours";
+import { fitDescription } from "@/lib/studio/seo";
+import { getTour, tourSlug, toursOf, type Tour } from "@/lib/tours";
 
 // Waits for the tour instead of streaming it in, so an unknown address answers with a real 404
 export const instant = false;
@@ -27,6 +28,9 @@ type Props = { params: Promise<{ slug: string }> };
 
 export const generateStaticParams = async () => toursOf(await publishedSite()).map(({ name }) => ({ slug: tourSlug(name) }));
 
+const describe = (tour: Tour, site: Site) =>
+  fitDescription(`See ${tour.name} from the water on a private yacht tour with Sea Seakers. ${site.content["home.tours"].body}`);
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const site = await getSite();
   const tour = getTour(site, (await params).slug);
@@ -34,7 +38,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return pageMetadata(
     {
       title: `${tour.name} yacht tour in Dubai | Sea Seakers`,
-      description: `See ${tour.name} from the water on a private yacht tour with Sea Seakers. ${site.content["home.tours"].body}`,
+      description: describe(tour, site),
       image: tour.image,
     },
     `/tours/${tourSlug(tour.name)}`,
@@ -57,6 +61,7 @@ export default async function TourPage({ params }: Props) {
     <>
       <JsonLd
         data={[
+          tourLd(tour, describe(tour, site)),
           breadcrumbLd([
             { name: "Tours", path: "/#tours" },
             { name: tour.name, path: `/tours/${slug}` },
@@ -88,7 +93,7 @@ export default async function TourPage({ params }: Props) {
                   <p data-aos="fade-up" className="kicker text-(--accent)">
                     Dubai, from the water
                   </p>
-                  <h1 className="display t-section mt-3">{tour.name}</h1>
+                  <h1 className="display t-section mt-3">{tour.name} yacht tour</h1>
                   <div data-aos="fade-up" className="mt-5 space-y-4 t-lead text-(--mute)">
                     <p>{tours.body}</p>
                     {service?.body.map((p, i) => (

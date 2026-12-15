@@ -15,9 +15,10 @@ import Title, { Tagged } from "@/components/Title";
 export default async function ServiceList({ page }: { page: number }) {
   const site = await getSite();
   const intro = site.content["yachts.intro"];
+  const shown = servicesOn(site, page);
   return (
     <>
-      <JsonLd data={[breadcrumbLd([{ name: intro.title.replace(/\s+/g, " "), path: "/yachts" }]), serviceListLd(servicesOn(site, page))]} />
+      <JsonLd data={[breadcrumbLd([{ name: intro.title.replace(/\s+/g, " "), path: "/yachts" }]), ...(shown.length ? [serviceListLd(shown)] : [])]} />
       <SiteHeader site={site} home={false} />
       <PageTransition>
 <main id="top" tabIndex={-1} className="outline-none">
@@ -34,7 +35,7 @@ export default async function ServiceList({ page }: { page: number }) {
         <section id="list" data-after-hero data-tone="foam" className="py-16 md:py-24">
           <div className="container-x">
             <ul className="grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
-              {servicesOn(site, page).map((s, i) => (
+              {shown.map((s, i) => (
                 <li key={s.slug} data-aos="fade-up" data-aos-delay={(i % 3) * 130}>
                   <article className="h-full">
                     <ServiceCard service={s} site={site} />
