@@ -31,9 +31,15 @@ export function BoatChoiceProvider({ boats, children }: { boats: PublicBoat[]; c
     () => new URLSearchParams(window.location.search).get("boat"),
     () => null,
   );
+  // …and the trip length, after signing in to book: ?hours=…
+  const askedHours = useSyncExternalStore(
+    noChanges,
+    () => Number(new URLSearchParams(window.location.search).get("hours")) || null,
+    () => null,
+  );
   const id = picked ?? asked;
   const chosen = boats.find((b) => b.id === id) ?? boats[0] ?? null;
-  return <Context value={{ boats, chosen, choose: setPicked, hours, setHours }}>{children}</Context>;
+  return <Context value={{ boats, chosen, choose: setPicked, hours: hours ?? askedHours, setHours }}>{children}</Context>;
 }
 
 /** The gallery: the photos of the chosen boat, or of the service while there is none (or it has no photos) */
@@ -181,7 +187,7 @@ export function BoatChooser() {
 export function ChosenBookNow(props: { service: { slug: string; title: string }; yachts: string[]; packages?: Package[]; chat: string }) {
   const { chosen, hours } = use(Context);
   // nothing chosen yet: the length the packages show first
-  return <BookNow {...props} chosen={chosen?.name} hours={hours ?? props.packages?.[0]?.hours} />;
+  return <BookNow {...props} chosen={chosen?.name} boat={chosen?.id} hours={hours ?? props.packages?.[0]?.hours} />;
 }
 
 /** The trip length chosen in the hour packages, and how to choose one */

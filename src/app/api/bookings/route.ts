@@ -2,6 +2,7 @@ import { randomInt } from "node:crypto";
 import { bookingMessage, dubaiDay } from "@/lib/booking";
 import { whatsapp } from "@/lib/links";
 import { ApiError, body, clientIp, openRoute } from "@/lib/server/api";
+import { getCustomer, googleLogin } from "@/lib/server/customer";
 import { db } from "@/lib/server/db";
 import { log } from "@/lib/server/log";
 import { sameOrigin } from "@/lib/server/origin";
@@ -27,6 +28,10 @@ export const POST = openRoute(async (request) => {
   // people do not see this field, programs fill it in: nothing is kept, and they are not told
   if (website) return { ref: newRef(), whatsapp: "" };
 
+  const customer = googleLogin() ? await getCustomer() : null;
+  if (googleLogin() && !customer) throw new ApiError(401, "Please sign in with Google to book");
+  if (customer) data.email = customer.email; // verified by Google: not what the form may say
+
   const site = await publishedSite();
   const service = getService(site, data.service);
   if (!service) throw new ApiError(422, "This service is not offered any more");
@@ -50,7 +55,7 @@ export const POST = openRoute(async (request) => {
   }
 
   const { service: serviceSlug, date, ...rest } = data;
-  const record = { ...rest, serviceSlug, serviceTitle: service.title, date: new Date(`${date}T00:00:00Z`), ip };
+  const record = { ...rest, serviceSlug, serviceTitle: service.title, date: new Date(`${date}T00:00:00Z`), ip, ...(customer && { customerId: customer.id }) };
   const { ref, id } = await create(record);
   log.info({ bookingId: id, ref }, "booking received");
   refreshBookings(); // the admin panel shows it on its next page
@@ -59,7 +64,7 @@ export const POST = openRoute(async (request) => {
   return { ref, whatsapp: `${whatsapp(business)}&text=${encodeURIComponent(text)}` };
 });
 
-type Record = Omit<Parameters<typeof db.booking.create>[0]["data"], "ref">;
+type Record = Omit<Parameters<typeof db.booking.create>[0]["data"], "ref" | "customer">;
 
 async function create(data: Record) {
   for (let tries = 0; ; tries++) {

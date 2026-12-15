@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { dubaiDay, HOURS, hoursLabel, MAX_GUESTS, time24 } from "@/lib/booking";
 import { BTN_GOLD, LINK } from "@/lib/motion";
@@ -20,13 +20,33 @@ type Props = {
   chat: string;
   /** the yacht already chosen in the form: "Book this boat" */
   chosen?: string;
+  /** its id: chosen again after signing in */
+  boat?: string;
   className?: string;
   children?: React.ReactNode;
 };
 
+const noChanges = () => () => {};
+const param = (name: string) => new URLSearchParams(window.location.search).get(name);
+
 /** “Book now”: opens the booking form. What is sent is kept for the studio, and goes on as a WhatsApp chat. */
 export default function BookNow({ className = BTN_GOLD, children = "Book now", ...props }: Props) {
-  const [open, setOpen] = useState(false);
+  const [opened, setOpen] = useState<boolean | null>(null);
+  // back from signing in with Google: the form opens again by itself (?book=1)
+  const asked = useSyncExternalStore(
+    noChanges,
+    () => param("book") === "1",
+    () => false,
+  );
+  const open = opened ?? asked;
+  const close = () => {
+    setOpen(false);
+    // a page loaded again, or shared, does not open the form
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("book")) return;
+    for (const name of ["book", "login"]) url.searchParams.delete(name);
+    window.history.replaceState(window.history.state, "", url);
+  };
   return (
     <>
       <a
@@ -43,7 +63,7 @@ export default function BookNow({ className = BTN_GOLD, children = "Book now", .
       >
         {children}
       </a>
-      {open && createPortal(<BookingDialog {...props} onClose={() => setOpen(false)} />, document.body)}
+      {open && createPortal(<BookingDialog {...props} onClose={close} />, document.body)}
     </>
   );
 }
@@ -91,7 +111,45 @@ function Field({
   );
 }
 
-function BookingDialog({ service, yachts, packages = [], hours: asked, chat, chosen, onClose }: Props & { onClose: () => void }) {
+type Account = {
+  /** booking needs a sign-in with Google */
+  login: boolean;
+  customer: { name: string; email: string } | null;
+};
+
+/** Before the form: "Continue with Google", and WhatsApp for those without an account there */
+function SignIn({ chat, href, failed }: { chat: string; href: string; failed: boolean }) {
+  return (
+    <div className="py-2">
+      {failed && (
+        <p role="alert" className="mb-5 text-[#a52a2a]">
+          You are not signed in yet. Please try again, or write to us on WhatsApp.
+        </p>
+      )}
+      <p className="t-lead">Sign in to book.</p>
+      <p className="mt-2 text-(--mute)">We use your name and email address only for your bookings.</p>
+      <div className="mt-7 flex flex-wrap items-center gap-x-8 gap-y-4">
+        <a
+          href={href}
+          className="inline-flex items-center gap-3 rounded-[0.8rem] border border-[#747775] bg-white px-5 py-3 font-medium text-[#1f1f1f] transition-colors hover:bg-[#f2f5f8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)"
+        >
+          <svg aria-hidden viewBox="0 0 48 48" className="size-5">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+          </svg>
+          Continue with Google
+        </a>
+        <a href={chat} target="_blank" rel="noopener noreferrer" className={LINK}>
+          Book on WhatsApp
+        </a>
+      </div>
+    </div>
+  );
+}
+
+function BookingDialog({ service, yachts, packages = [], hours: asked, chat, chosen, boat, onClose }: Props & { onClose: () => void }) {
   const lengths: number[] = packages.length ? packages.map((p) => p.hours) : [...HOURS];
   const [hours, setHours] = useState(() => (asked && lengths.includes(asked) ? asked : lengths.includes(2) ? 2 : lengths[0]));
   const pack = packages.find((p) => p.hours === hours);
@@ -104,6 +162,27 @@ function BookingDialog({ service, yachts, packages = [], hours: asked, chat, cho
     const now = Date.now();
     return { min: dubaiDay(new Date(now)), max: dubaiDay(new Date(now + 365 * 24 * 60 * 60 * 1000)) };
   });
+
+  // null: not known yet. The server checks it again when the booking is sent.
+  const [account, setAccount] = useState<Account | null>(null);
+  useEffect(() => {
+    const stop = new AbortController();
+    fetch("/api/auth/me", { signal: stop.signal })
+      .then((r) => (r.ok ? (r.json() as Promise<Account>) : Promise.reject()))
+      .then(setAccount)
+      // no answer: the form is shown, and sending it tells whether a sign-in is needed
+      .catch(() => !stop.signal.aborted && setAccount({ login: false, customer: null }));
+    return () => stop.abort();
+  }, []);
+  const signIn = () => {
+    const query = new URLSearchParams({ ...(boat && { boat }), hours: String(hours) });
+    return `/api/auth/google?${new URLSearchParams({ next: `${window.location.pathname}?${query}` })}`;
+  };
+  const signOut = async () => {
+    const response = await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
+    if (response?.ok) setAccount({ login: true, customer: null });
+    else toast.error("Not signed out", "Please try again.");
+  };
 
   useEffect(() => {
     const dialog = ref.current!;
@@ -147,6 +226,11 @@ function BookingDialog({ service, yachts, packages = [], hours: asked, chat, cho
         return;
       }
       tab?.close();
+      if (response.status === 401) {
+        setAccount({ login: true, customer: null });
+        toast.error("Booking not sent", "Please sign in to book.");
+        return;
+      }
       const fields: Errors = json?.fields ?? {};
       setErrors(fields);
       // the boat is not a field of the form: say it in words (taken off the website while the page was open)
@@ -218,11 +302,25 @@ function BookingDialog({ service, yachts, packages = [], hours: asked, chat, cho
                 </button>
               </div>
             </div>
+          ) : !account ? (
+            <p role="status" className="py-6 text-(--mute)">
+              One moment…
+            </p>
+          ) : account.login && !account.customer ? (
+            <SignIn chat={chat} href={signIn()} failed={param("login") === "failed"} />
           ) : (
             <form onSubmit={submit}>
+              {account.customer && (
+                <p className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[0.875rem] text-(--mute)">
+                  <span className="min-w-0 break-words">Signed in as {account.customer.email}</span>
+                  <button type="button" onClick={signOut} disabled={busy} className={LINK}>
+                    Sign out
+                  </button>
+                </p>
+              )}
               <div className="grid gap-5 sm:grid-cols-2">
                 <Field label="Full name" name="name" errors={errors} wide>
-                  <input {...field("name")} autoComplete="name" required maxLength={80} />
+                  <input {...field("name")} defaultValue={account.customer?.name} autoComplete="name" required maxLength={80} />
                 </Field>
                 <Field label="Phone / WhatsApp" name="phone" errors={errors} group wide>
                   {/* the country code (with a search) and the number, sent as one: +971 50 123 4567 */}

@@ -7,7 +7,7 @@ export const COOKIE = "ss_session";
 const ISSUER = "seaseekers";
 const AUDIENCE = "seaseekers-studio";
 
-function secret() {
+export function secret() {
   const value = process.env.AUTH_SECRET ?? "";
   if (value.length < 32) throw new Error("AUTH_SECRET must be set to at least 32 characters");
   return new TextEncoder().encode(value);

@@ -38,7 +38,13 @@ function pool() {
   };
 }
 
-const create = () => new PrismaClient({ adapter: new PrismaPg(pool()), transactionOptions: { maxWait: 8000, timeout: 15000 } });
+const create = () =>
+  new PrismaClient({
+    adapter: new PrismaPg(pool()),
+    transactionOptions: { maxWait: 8000, timeout: 15000 },
+    // shown nowhere, so not read unless asked for: the bookings can be read before its migration has run, too
+    omit: { booking: { customerId: true } },
+  });
 
 // One client across hot reloads. After `prisma generate` changed the models or their fields (a new column), or
 // DATABASE_URL or the pool settings above were changed, a running `next dev` would keep the old client, which does not
@@ -48,7 +54,7 @@ const fields = Object.entries(Prisma)
   .map(([name, list]) => `${name}=${Object.values(list as Record<string, string>).join(",")}`)
   .join(";");
 const MODELS = `postgresql:${Object.values(Prisma.ModelName).join(",")}:${fields}:${JSON.stringify(pool())}`;
-const store = globalThis as unknown as { prisma?: PrismaClient; prismaModels?: string };
+const store = globalThis as unknown as { prisma?: ReturnType<typeof create>; prismaModels?: string };
 if (store.prisma && store.prismaModels !== MODELS) {
   void store.prisma.$disconnect().catch(() => {});
   store.prisma = undefined;

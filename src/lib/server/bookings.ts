@@ -27,7 +27,7 @@ const international = (phone: string) => {
   return !phone.trim().startsWith("+") && digits.startsWith("0") ? `971${digits.slice(1)}` : digits;
 };
 
-const row = (b: Prisma.BookingModel): BookingRow => ({
+const row = (b: Omit<Prisma.BookingModel, "customerId">): BookingRow => ({
   id: b.id,
   ref: b.ref,
   service: b.serviceTitle,
