@@ -10,7 +10,7 @@ export default async function LoginScreen({ area, next }: { area: "ADMIN" | "SEO
   if (user) redirect(homeOf(user.role));
   const home = homeOf(area);
   // only back to a page of this area, never to another site
-  const back = typeof next === "string" && new RegExp(`^${home}(/[\w/-]*)?$`).test(next) ? next : home;
+  const back = typeof next === "string" && new RegExp(`^${home}(/[\\w/-]*)?$`).test(next) ? next : home;
   const admin = area === "ADMIN";
   return (
     <main data-studio className="relative grid min-h-svh bg-navy-deep text-white lg:grid-cols-[1.25fr_1fr]">

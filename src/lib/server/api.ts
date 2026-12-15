@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import type { Role } from "@/generated/prisma/client";
 import { log } from "./log";
@@ -20,6 +21,8 @@ export class ApiError extends Error {
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
 function failure(error: unknown) {
+  // Not failures but signals of Next.js itself: `next build` tries every GET route, and stops it at connection()
+  unstable_rethrow(error);
   if (error instanceof ApiError) return json({ error: error.message, fields: error.fields }, error.status);
   if (error instanceof z.ZodError) {
     const fields = issuesOf(error);
@@ -83,12 +86,33 @@ export const openRoute = (handler: (request: Request) => Promise<unknown>) => as
 
 const MAX_JSON = 512 * 1024;
 
+/**
+ * The text of a body, read piece by piece and given up as soon as it is over the limit. Content-Length alone is not
+ * enough: a body sent in chunks has none, and reading it whole first would let anyone fill the memory of the server.
+ */
+async function limitedText(request: Request, max: number) {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const pieces: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      void reader.cancel().catch(() => {}); // the rest is not wanted
+      throw new ApiError(413, "That is too much text");
+    }
+    pieces.push(value);
+  }
+  return new TextDecoder().decode(Buffer.concat(pieces, size));
+}
+
 /** Reads and validates a JSON body */
 export async function body<T extends z.ZodType>(request: Request, schema: T): Promise<z.infer<T>> {
   if (!request.headers.get("content-type")?.startsWith("application/json")) throw new ApiError(415, "Expected JSON");
   if (Number(request.headers.get("content-length") ?? 0) > MAX_JSON) throw new ApiError(413, "That is too much text");
-  const raw = await request.text();
-  if (raw.length > MAX_JSON) throw new ApiError(413, "That is too much text");
+  const raw = await limitedText(request, MAX_JSON);
   let value: unknown;
   try {
     value = JSON.parse(raw);

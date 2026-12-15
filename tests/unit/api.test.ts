@@ -102,6 +102,13 @@ describe("route()", () => {
     expect(await res.json()).toEqual({ error: "Something went wrong on the server" });
     expect(log.error).toHaveBeenCalledWith({ err: boom }, "studio api failed");
   });
+
+  it("leaves the signal that ends a prerender to Next.js, without logging it", async () => {
+    const signal = Object.assign(new Error("During prerendering, `connection()` rejects"), { digest: "HANGING_PROMISE_REJECTION" });
+    getUser.mockRejectedValue(signal);
+    await expect(route(async () => ({}))(req("GET"), ctx)).rejects.toBe(signal);
+    expect(log.error).not.toHaveBeenCalled();
+  });
 });
 
 describe("openRoute()", () => {
@@ -134,6 +141,32 @@ describe("body()", () => {
   });
   it("413 for too much text", async () => {
     await expect(body(json(JSON.stringify({ n: 1, pad: "x".repeat(600_000) })), schema)).rejects.toMatchObject({ status: 413 });
+  });
+  it("413 for an endless body without a Content-Length, without reading it to the end", async () => {
+    let sent = 0;
+    const cancel = vi.fn();
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        sent++;
+        controller.enqueue(new Uint8Array(64 * 1024).fill(32));
+      },
+      cancel,
+    });
+    const init = { body: stream, duplex: "half", headers: { "content-type": "application/json" } } as RequestInit;
+    await expect(body(req("POST", init), schema)).rejects.toMatchObject({ status: 413 });
+    expect(sent).toBeLessThan(15); // 512 KB is 8 pieces
+    expect(cancel).toHaveBeenCalled();
+  });
+  it("keeps letters that are split between two pieces", async () => {
+    const bytes = new TextEncoder().encode('{"s":"കടൽ"}');
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (const b of bytes) controller.enqueue(new Uint8Array([b]));
+        controller.close();
+      },
+    });
+    const init = { body: stream, duplex: "half", headers: { "content-type": "application/json" } } as RequestInit;
+    expect(await body(req("POST", init), z.object({ s: z.string() }))).toEqual({ s: "കടൽ" });
   });
   it("throws a ZodError for the wrong shape", async () => {
     await expect(body(json('{"n":"1"}'), schema)).rejects.toBeInstanceOf(z.ZodError);
