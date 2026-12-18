@@ -14,7 +14,7 @@ if (!input) throw new Error("usage: node scripts/export-hero-one.mjs <video>");
 /** Same as FILM in ScrollFilm.tsx */
 export const SIZE = { width: 1920, height: 1080 };
 const FILM = { ...SIZE, crf: 22, gop: 4, codec: "avc1.64002a", level: "4.2" }; // about 80 MB for 16.5 s at 60 fps: larger frames or shorter groups lagged (measured)
-const PREVIEW = { width: 960, height: 540, crf: 27, gop: 8, codec: "avc1.64001f", level: "3.1" };
+const PREVIEW = { width: 1280, height: 720, crf: 29, gop: 8, codec: "avc1.640020", level: "3.2" }; // sharp enough to stand in on large screens while the film comes
 const STEP = 2; // every second frame as a still: STILLS in ScrollFilm.tsx
 const scale = ({ width, height }) =>
   `scale=${width}:${height}:flags=lanczos+accurate_rnd+full_chroma_int:out_color_matrix=bt709:out_range=tv,format=yuv420p`;
@@ -47,7 +47,7 @@ try {
   if (encode("preview", PREVIEW) !== frames) throw new Error("preview and film differ in length");
 
   // poster and stills, numbered from 001 like the frames
-  execFileSync("ffmpeg", ["-y", "-v", "error", "-i", input, "-vf", scale({ width: 1280, height: 720 }), "-frames:v", "1", "-c:v", "libaom-av1", "-still-picture", "1", "-crf", "32", "-cpu-used", "4", join(next, "001.avif")]);
+  execFileSync("ffmpeg", ["-y", "-v", "error", "-i", input, "-vf", scale(SIZE), "-frames:v", "1", "-c:v", "libaom-av1", "-still-picture", "1", "-crf", "20", "-cpu-used", "4", join(next, "001.avif")]);
   const stills = join(next, ".stills"); // same drive as the output, so the files can be renamed
   mkdirSync(stills);
   execFileSync("ffmpeg", [

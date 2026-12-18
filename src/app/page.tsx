@@ -38,7 +38,7 @@ export default async function Home() {
           intro={<HeroWords site={site} />}
           overlap
         />
-        <div data-after-hero className="relative z-10 -mt-[100svh] bg-foam motion-reduce:mt-0 noscript:mt-0">
+        <div data-after-hero className="relative z-10 -mt-[100lvh] bg-foam motion-reduce:mt-0 noscript:mt-0">
           <About site={site} />
           <Yachts site={site} />
           <Tours site={site} />
