@@ -19,7 +19,7 @@ export function ServiceFacts({ service: s, captain }: { service: Details; captai
   return (
     <dl className="mt-4 grid grid-cols-2 gap-2.5">
       {facts.map((f) => (
-        <div key={f.label} className="rounded-[0.9rem] border border-(--rule) bg-white/60 px-3.5 py-2.5">
+        <div key={f.label} className="tile rounded-xl border border-(--rule) bg-(--card) px-3.5 py-2.5">
           <dt className="text-[0.75rem] uppercase tracking-[0.08em] text-(--mute)">{f.label}</dt>
           <dd className="mt-0.5 font-medium leading-snug">{f.value}</dd>
         </div>
@@ -77,7 +77,7 @@ export default function ServiceDetails({ service: s }: { service: Details }) {
         <Block title="Routes">
           <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {trips.map((t, i) => (
-              <li key={`${t.title}-${i}`} className="rounded-[1rem] border border-(--rule) bg-white/60 p-4">
+              <li key={`${t.title}-${i}`} className="tile rounded-xl border border-(--rule) bg-(--card) p-4">
                 <p className="kicker text-(--accent)">{t.title}</p>
                 {t.ways.map((stops, w) => (
                   <div key={w}>

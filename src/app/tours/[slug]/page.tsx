@@ -138,6 +138,7 @@ export default async function TourPage({ params }: Props) {
                       <li key={t.name} data-aos="fade-up" data-aos-delay={(i % 5) * 90}>
                         <Link
                           href={`/tours/${tourSlug(t.name)}`}
+                          data-cursor="View"
                           className="group card-focus relative block aspect-[4/5] overflow-hidden rounded-port text-white"
                         >
                           <ViewTransition name={`tour-${tourSlug(t.name)}`} share="morph" default="none">

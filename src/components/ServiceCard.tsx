@@ -17,7 +17,7 @@ export default function ServiceCard({
   heading?: "h2" | "h3";
 }) {
   return (
-    <Link href={`/yachts/${s.slug}`} className="group card-focus block">
+    <Link href={`/yachts/${s.slug}`} data-cursor="View" className="group card-focus block">
       <ViewTransition name={`service-${s.slug}`} share="morph" default="none">
       <div className="relative aspect-[4/3] overflow-hidden rounded-port bg-navy-deep/10">
         <Image

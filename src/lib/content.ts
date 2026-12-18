@@ -18,7 +18,7 @@ const photo = (name: string) => `/site/${name}.webp`;
  */
 export const heroFilm = {
   ...film, // frames and pace, written by scripts/export-hero-film.mjs
-  src: { lg: "/hero/lg", sm: "/hero/sm" },
+  src: { lg: "/hero/film", sm: "/hero/film" },
   length: 7, // viewport heights of scroll for the film
   captions: [
     { lines: ["Every horizon,", "privately yours."], from: 0.1, to: 0.46 },
@@ -32,7 +32,7 @@ export const company = {
   legal: "SEA SEAKERS LEISURE YACHTS & BOATS RENTAL L.L.C",
   address: "Al fahidhi plaza, office no 89, Dubai UAE",
   email: "seaseakersyachts@gmail.com",
-  mobile: { label: "+971 529236730", href: "tel:+971529236730" },
+  mobile: { label: "+971 507369975", href: "tel:+971507369975" },
   phone: { label: "+971 44497276", href: "tel:+97144497276" },
   whatsapp: "https://api.whatsapp.com/send/?phone=971529236730",
   instagram: "https://www.instagram.com/seaseakers_yachts/",

@@ -1,3 +1,4 @@
+import Cursor from "@/components/Cursor";
 import FloatingSocial from "@/components/FloatingSocial";
 import Header from "@/components/Header";
 import PreviewBar from "@/components/PreviewBar";
@@ -25,6 +26,7 @@ export default function SiteHeader({ site, home }: { site: Site; home?: boolean 
       />
       {/* WhatsApp, Instagram and Facebook at the right edge, on every page */}
       <FloatingSocial site={site} />
+      <Cursor />
     </>
   );
 }

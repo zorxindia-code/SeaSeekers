@@ -43,7 +43,7 @@ export default function Header({
     const check = () => {
       raf = 0;
       const after = document.querySelector("[data-after-hero]");
-      const past = after ? after.getBoundingClientRect().top <= 72 : window.scrollY > 40;
+      const past = after ? after.getBoundingClientRect().top <= 104 : window.scrollY > 40;
       const over = [...document.querySelectorAll("[data-over]")].some((el) => {
         const r = el.getBoundingClientRect();
         return r.top <= 40 && r.bottom > 40;
@@ -113,7 +113,7 @@ export default function Header({
                     }`}
                   >
                     <MenuIcon link={l} className="size-5 shrink-0 text-gold sm:size-6" />
-                    <span className="serif text-[clamp(1.5rem,min(7vw,5svh),2.75rem)] leading-[1.15] transition-colors group-hover:text-gold">
+                    <span className="display text-[clamp(1.5rem,min(7vw,5svh),2.75rem)] leading-[1.15] transition-colors group-hover:text-gold">
                       {l.label}
                     </span>
                   </a>
@@ -148,7 +148,7 @@ export default function Header({
         style={{ viewTransitionName: "site-header" }}
         className={`relative border-b transition-[translate,border-color,background-color] duration-500 ease-out ${
           solid
-            ? "border-transparent bg-[#14222b] text-white"
+            ? "border-white/10 bg-navy-deep text-white"
             : "border-transparent text-white"
         }`}
       >
@@ -171,7 +171,7 @@ export default function Header({
             <ul className="hidden items-center gap-8 lg:flex">
               {links.map((l) => (
                 <li key={l.label}>
-                  <a href={l.href} className="relative cursor-pointer py-2 text-[0.95rem] after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-gold after:transition-[scale] after:duration-500 hover:after:scale-x-100">
+                  <a href={l.href} className="relative cursor-pointer py-2 text-[0.95rem] transition-colors duration-300 hover:text-gold-light after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-gold after:transition-[scale] after:duration-500 hover:after:scale-x-100">
                     {l.label}
                   </a>
                 </li>

@@ -5,11 +5,11 @@ import { imageKey } from "@/lib/images";
  * one picture each, by the page it opens. That page starts on the same picture, so it can be carried across.
  */
 export const FLEET = [
-  { slug: "yacht-rental", photo: "/site/y48-main.webp", yacht: "48 ft", tint: "radial-gradient(80% 90% at 75% 40%, #cfe6f4 0%, #ffffff 70%)" },
-  { slug: "boat-rental", photo: "/site/y31-main.webp", yacht: "31 ft", tint: "radial-gradient(80% 90% at 75% 40%, #cde3f7 0%, #ffffff 70%)" },
-  { slug: "fishing", photo: "/site/y31-2.webp", yacht: "31 ft", tint: "radial-gradient(80% 90% at 75% 40%, #d3ece8 0%, #ffffff 70%)" },
-  { slug: "party-celebration", photo: "/site/y48-1.webp", yacht: "48 ft", tint: "radial-gradient(80% 90% at 75% 40%, #f1dfd6 0%, #ffffff 70%)" },
-  { slug: "jet-ski", photo: "/site/y48-5.webp", yacht: "48 ft", tint: "radial-gradient(80% 90% at 75% 40%, #d8e2f4 0%, #ffffff 70%)" },
+  { slug: "yacht-rental", photo: "/site/y48-main.webp", yacht: "48 ft", tint: "radial-gradient(80% 56% at 75% 40%, #c3dfdf 0%, var(--bg) 70%)" },
+  { slug: "boat-rental", photo: "/site/y31-main.webp", yacht: "31 ft", tint: "radial-gradient(80% 56% at 75% 40%, #cbe2e4 0%, var(--bg) 70%)" },
+  { slug: "fishing", photo: "/site/y31-2.webp", yacht: "31 ft", tint: "radial-gradient(80% 56% at 75% 40%, #c6e2da 0%, var(--bg) 70%)" },
+  { slug: "party-celebration", photo: "/site/y48-1.webp", yacht: "48 ft", tint: "radial-gradient(80% 56% at 75% 40%, #f0d9c8 0%, var(--bg) 70%)" },
+  { slug: "jet-ski", photo: "/site/y48-5.webp", yacht: "48 ft", tint: "radial-gradient(80% 56% at 75% 40%, #cddfe3 0%, var(--bg) 70%)" },
 ];
 
 /** Pictures of our own boats only (not guests, not other yachts) */

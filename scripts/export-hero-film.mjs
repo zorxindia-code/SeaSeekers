@@ -16,8 +16,8 @@ import { accessUnits, coarseToFine } from "./hero-units.mjs";
 
 const input = process.argv[2];
 if (!input) throw new Error("usage: node scripts/export-hero-film.mjs <video>");
-const GOP = 4;
-const CRF = { lg: 17, sm: 19 };
+const GOP = 2; // any frame is at most one decode away: less work on every scroll step
+const CRF = { lg: 14, sm: 15 };
 
 const tmp = mkdtempSync(join(tmpdir(), "hero-film-"));
 try {

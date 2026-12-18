@@ -117,20 +117,20 @@ export const pages: Page[] = [
     sections: [
       { key: "home.seo", label: "Google & sharing", seo: true, fields: seoFields },
       {
-        key: "home.hero", label: "Hero (film)", anchor: "top",
+        key: "home.hero", label: "Hero", anchor: "top",
         fields: [
           text("line1", "Heading", { max: 24 }),
-          text("line2", "Highlighted words", { max: 24, hint: "Shown in italic under the heading." }),
+          text("line2", "Highlighted words", { max: 24, hint: "Shown after the heading." }),
           ...headingLook("H1"),
           area("body", "Text", { max: 300 }),
           bodyTag(),
-          text("hint", "Scroll hint", { max: 40 }),
+          text("hint", "Scroll hint", { max: 40, hint: "Not shown in the current design." }),
           list(
             "captions",
-            "Words over the film",
+            "Words under the hero",
             "Caption",
             [text("line1", "First line", { max: 40 }), text("line2", "Second line", { max: 40 })],
-            { minItems: 2, maxItems: 2, hint: "The film has room for exactly two." },
+            { minItems: 2, maxItems: 2, hint: "Exactly two sentences." },
           ),
         ],
       },

@@ -22,12 +22,12 @@ export default async function ServiceList({ page }: { page: number }) {
       <SiteHeader site={site} home={false} />
       <PageTransition>
 <main id="top" tabIndex={-1} className="outline-none">
-        <section data-tone="deep" className="relative flex min-h-[52svh] items-end overflow-hidden pb-14 pt-40 md:pb-20">
+        <section data-tone="deep" className="relative flex min-h-[52svh] text-center items-end overflow-hidden pb-14 pt-40 md:pb-20">
           <Image src={intro.image} alt={site.alts[intro.image] ?? ""} fill preload fetchPriority="high" sizes="100vw" className="object-cover" />
-          <span className="stage-shade" />
+          <span className="hero-shade absolute inset-0" />
           <div className="container-x relative text-white">
             <Title heading={intro} as="h1" className="display t-hero" />
-            <Tagged tag={intro.bodyTag} as="p" className="mt-5 max-w-xl t-lead text-white/90">
+            <Tagged tag={intro.bodyTag} as="p" className="mx-auto mt-5 max-w-xl t-lead text-white/90">
               {intro.body}
             </Tagged>
           </div>
@@ -43,7 +43,7 @@ export default async function ServiceList({ page }: { page: number }) {
                 </li>
               ))}
             </ul>
-            {!servicesOf(site).length && <p className="t-lead text-(--mute)">Our yachts are on their way.</p>}
+            {!servicesOf(site).length && <p className="text-center t-lead text-(--mute)">Our yachts are on their way.</p>}
             <Pagination page={page} pages={servicePages(site)} href={servicesHref} label="Pages of yachts" />
           </div>
         </section>

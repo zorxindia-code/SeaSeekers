@@ -77,7 +77,7 @@ export default function CountryCode({ name, defaultValue = "+971", className = "
             show();
           }
         }}
-        className="flex h-full w-full items-center justify-between gap-1.5 rounded-[0.8rem] border border-[#17202a33] bg-white px-3 py-3 text-base text-ink outline-none transition-[border-color,box-shadow] focus:border-(--accent) focus:shadow-[0_0_0_3px_#cfa75f40]"
+        className="flex h-full w-full items-center justify-between gap-1.5 rounded-xl border border-(--rule) bg-(--card) px-3 py-3 text-base text-(--fg) outline-none transition-[border-color,box-shadow] focus:border-(--accent) focus:shadow-[0_0_0_3px_#1257a833]"
       >
         <span className="truncate">
           {code} <span className="text-(--mute)">{country}</span>
@@ -88,8 +88,8 @@ export default function CountryCode({ name, defaultValue = "+971", className = "
       </button>
 
       {open && (
-        <div className="absolute left-0 top-[calc(100%+0.4rem)] z-20 w-[17rem] overflow-hidden rounded-[0.9rem] border border-[#17202a26] bg-white shadow-[0_18px_40px_-18px_rgb(23_32_42/0.45)]">
-          <div className="border-b border-[#17202a1a] p-2">
+        <div className="absolute left-0 top-[calc(100%+0.4rem)] z-20 w-[17rem] overflow-hidden rounded-xl border border-(--rule) bg-(--card) shadow-[0_18px_40px_-18px_rgb(0_0_0/0.45)]">
+          <div className="border-b border-(--rule) p-2">
             <input
               autoFocus
               type="search"
@@ -105,7 +105,7 @@ export default function CountryCode({ name, defaultValue = "+971", className = "
               aria-activedescendant={shown[active] ? `${id}-${active}` : undefined}
               role="combobox"
               aria-expanded
-              className="w-full rounded-[0.6rem] border border-[#17202a26] px-3 py-2 text-[0.9375rem] outline-none focus:border-(--accent)"
+              className="w-full rounded-xl border border-(--rule) px-3 py-2 text-[0.9375rem] outline-none focus:border-(--accent)"
             />
           </div>
           <ul ref={list} id={`${id}-list`} role="listbox" aria-label="Country codes" className="max-h-60 overflow-y-auto overscroll-contain py-1">
@@ -117,7 +117,7 @@ export default function CountryCode({ name, defaultValue = "+971", className = "
                 aria-selected={c === code}
                 onPointerEnter={() => setActive(i)}
                 onClick={() => pick(c)}
-                className={`flex cursor-pointer items-center gap-3 px-3 py-2 text-[0.9375rem] ${i === active ? "bg-[#cfa75f26]" : ""}`}
+                className={`flex cursor-pointer items-center gap-3 px-3 py-2 text-[0.9375rem] ${i === active ? "bg-gold/25" : ""}`}
               >
                 <span className="w-12 shrink-0 tabular-nums font-medium">{c}</span>
                 <span className="min-w-0 flex-1 truncate">{name}</span>

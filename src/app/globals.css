@@ -1,20 +1,20 @@
 @import "tailwindcss";
 
 @theme {
-  /* midnight, ivory and champagne */
+  /* white and blue ("gold" is the name of the slot for the light blue) */
   --color-foam: #ffffff;
-  --color-ink: #17202a;
+  --color-ink: #0b1f3f;
   --color-aqua: #37d3d0;
-  --color-gold: #cfa75f;
-  --color-gold-light: #e2c48a;
-  --color-navy: #12243a;
-  --color-navy-deep: #081320;
+  --color-gold: #9bcdf5;
+  --color-gold-light: #cfe6fb;
+  --color-navy: #143d75;
+  --color-navy-deep: #0a2347;
 
-  --radius-port: clamp(0.9rem, 1.4vw, 1.35rem);
+  --radius-port: 1.25rem;
 
-  /* Playfair Display for headings, Inter for the rest (the hero keeps its Bodoni: --font-hero) */
-  --font-serif: var(--font-playfair), "Playfair Display", Georgia, serif;
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  /* Playfair Display for headings, Jost for the rest */
+  --font-serif: var(--font-playfair), "Didot", Georgia, serif;
+  --font-sans: var(--font-jost), ui-sans-serif, system-ui, sans-serif;
 }
 :root {
   /* the hero keeps its own */
@@ -25,24 +25,27 @@
 :root,
 [data-tone="foam"] {
   --bg: #ffffff;
-  --fg: #17202a;
-  --mute: #5a5f67;
-  --rule: #17202a24;
-  --accent: #86611f;
+  --card: #f1f7fd;
+  --fg: #0b1f3f;
+  --mute: #4b5f7c;
+  --rule: #0b1f3f24;
+  --accent: #1257a8;
 }
 [data-tone="shallow"] {
-  --bg: #ece3d3;
-  --fg: #17202a;
-  --mute: #50545b;
-  --rule: #17202a2e;
-  --accent: #775417;
+  --bg: #e8f2fc;
+  --card: #ffffff;
+  --fg: #0b1f3f;
+  --mute: #465a78;
+  --rule: #0b1f3f2b;
+  --accent: #1257a8;
 }
 [data-tone="deep"] {
-  --bg: #0c1a2a;
-  --fg: #f6efe2;
-  --mute: #b7bdc6;
-  --rule: #f6efe229;
-  --accent: #dcbc7e;
+  --bg: #0b2a55;
+  --card: #143d75;
+  --fg: #ffffff;
+  --mute: #bcd0e8;
+  --rule: #ffffff2e;
+  --accent: #b5dafa;
 }
 
 /* The studio keeps the look it was made with (html, so that its windows in <body> have it too) */
@@ -50,8 +53,11 @@ html:has([data-studio]) {
   --color-foam: #f1f6f5;
   --color-ink: #06222b;
   --color-gold: #f3b62f;
+  --color-gold-light: #e2c48a;
+  --radius-port: clamp(0.9rem, 1.4vw, 1.35rem);
   --color-navy: #0b2a3a;
   --color-navy-deep: #04161e;
+  --card: #fff;
   --font-serif: var(--font-hero);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
@@ -177,7 +183,7 @@ body {
 
 body {
   background: var(--color-navy-deep);
-  color: var(--color-ink);
+  color: var(--fg);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -238,18 +244,15 @@ button:disabled,
 }
 .display {
   font-family: var(--font-serif);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.005em;
-  line-height: 1.05;
+  line-height: 1.08;
+  font-synthesis-weight: none;
   text-wrap: balance;
 }
 html:has([data-studio]) .display {
   font-weight: 400;
   letter-spacing: -0.025em;
-}
-/* the hero's small words */
-[data-film] {
-  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 /* ---- the fleet showcase (YachtShowcase): one yacht in front, the next ones behind it, smaller and out of focus */
 .showcase {
@@ -281,7 +284,7 @@ html:has([data-studio]) .display {
   will-change: transform;
 }
 .showcase-item > * {
-  box-shadow: 0 30px 60px -35px rgb(8 19 32 / 0.55);
+  box-shadow: 0 30px 60px -35px rgb(7 26 54 / 0.55);
 }
 @media (min-width: 1024px) {
   .showcase-stage {
@@ -326,14 +329,15 @@ html:has([data-studio]) .display {
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;
-  border-radius: 0.75rem;
+  border-radius: 3px;
   border: 1px solid var(--rule);
   background: rgb(255 255 255 / 0.6);
-  transition: background-color 0.3s, border-color 0.3s;
+  transition: background-color 0.3s, border-color 0.3s, color 0.3s;
 }
 .showcase-arrow:hover {
-  background: var(--color-gold);
-  border-color: var(--color-gold);
+  background: var(--color-navy-deep);
+  border-color: var(--color-navy-deep);
+  color: var(--color-gold-light);
 }
 /* how long until it moves on */
 .showcase-timer {
@@ -395,14 +399,207 @@ html:has([data-studio]) .display {
 }
 /* ---- type scale below the hero: change the sizes here */
 [data-after-hero] {
-  font-size: 1rem;
+  font-size: 1.0625rem;
+}
+/* ---- full-screen pictures with words at the foot: light above, black below */
+.hero-shade {
+  background: linear-gradient(rgb(7 26 54 / 0.6), rgb(7 26 54 / 0.08) 28%, rgb(7 26 54 / 0.35) 52%, rgb(7 26 54 / 0.82) 78%, #0a2347);
+}
+.hero-words > * + * {
+  animation: hero-rise 1.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+/* Over the scroll film the rise is GSAP's (ScrollFilm), not these CSS animations: GSAP moves the section into its pin
+   and moves it again on a refresh, and every move would start a CSS animation over. Hidden until then; shown at once
+   without scripts. */
+@media (scripting: enabled) {
+  [data-film] .hero-words > *,
+  [data-film] .hero-name {
+    animation: none;
+  }
+  [data-film]:not(.sf-ready) .hero-words {
+    visibility: hidden;
+  }
+}
+.hero-words > :nth-child(2) {
+  animation-delay: 0.15s;
+}
+.hero-words > :nth-child(3) {
+  animation-delay: 0.3s;
+}
+/* the name rises from behind a line */
+.hero-name {
+  animation: name-rise 1.5s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+}
+@keyframes name-rise {
+  from {
+    transform: translateY(105%);
+  }
+}
+/* ---- a list that shows a few rows at a time (components/ServiceIndex): the next ones tip into the places of those
+   before them, one place after another. --i: the place, --d: 1 onwards, -1 back; two names, so that each turn plays */
+.slots {
+  display: grid;
+  grid-auto-rows: 1fr;
+}
+.slots > li {
+  grid-column: 1;
+  perspective: 900px;
+}
+.slots > [data-slot="out"],
+.slots > [data-slot="away"] {
+  visibility: hidden;
+}
+.slot {
+  display: grid;
+  height: 100%;
+  align-items: center;
+  overflow: clip;
+  overflow-clip-margin: 6px;
+}
+[data-slot="in-a"] > .slot > * {
+  animation: slot-in-a 0.95s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i) * 0.1s + 0.14s) both;
+}
+[data-slot="in-b"] > .slot > * {
+  animation: slot-in-b 0.95s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i) * 0.1s + 0.14s) both;
+}
+[data-slot="out"] > .slot > * {
+  animation: slot-out 0.45s cubic-bezier(0.5, 0, 0.75, 0) calc(var(--i) * 0.1s) both;
+}
+@keyframes slot-in-a {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--d) * 100%)) rotateX(calc(var(--d) * -80deg));
+    filter: blur(10px);
+  }
+}
+@keyframes slot-in-b {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--d) * 100%)) rotateX(calc(var(--d) * -80deg));
+    filter: blur(10px);
+  }
+}
+@keyframes slot-out {
+  from {
+    visibility: visible;
+  }
+  to {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(calc(var(--d) * -100%)) rotateX(calc(var(--d) * 80deg));
+    filter: blur(8px);
+  }
+}
+.index-words {
+  animation: hero-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}
+/* ---- the round label at the mouse (components/Cursor) */
+.cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 45;
+  pointer-events: none;
+}
+.cursor > span {
+  display: grid;
+  place-items: center;
+  width: 4.75rem;
+  height: 4.75rem;
+  margin: -2.375rem 0 0 -2.375rem;
+  border-radius: 50%;
+  background: var(--color-gold);
+  color: var(--color-ink);
+  scale: 0;
+  transition: scale 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.cursor[data-on] > span {
+  scale: 1;
+}
+/* never on phones and tablets, also with a mouse */
+@media (max-width: 1023px), (hover: none) {
+  .cursor {
+    display: none;
+  }
+}
+/* ---- the tours (sections/Story): tall strips, the one pointed at opens; stacked on phones and tablets */
+.strips {
+  display: grid;
+  gap: 0.75rem;
+}
+.strips > li {
+  position: relative;
+  height: 10rem;
+  overflow: hidden;
+  border-radius: var(--radius-port);
+}
+.strip-img {
+  filter: brightness(0.78);
+  transition: filter 0.7s ease;
+}
+.strips a:is(:hover, :focus-visible) .strip-img {
+  filter: none;
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .strips {
+    grid-template-columns: 1fr 1fr;
+  }
+  .strips > li {
+    height: 13rem;
+  }
+}
+@media (min-width: 1024px) {
+  .strips {
+    display: flex;
+    height: min(54vh, 27rem);
+  }
+  .strips > li {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    transition: flex-grow 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .strips > li:is(:hover, :focus-within),
+  .strips:not(:hover, :focus-within) > li:first-child {
+    flex-grow: 2.8;
+  }
+  .strip-more {
+    opacity: 0;
+    white-space: nowrap;
+    transition: opacity 0.5s ease;
+  }
+  .strips > li:is(:hover, :focus-within) .strip-more,
+  .strips:not(:hover, :focus-within) > li:first-child .strip-more {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-words > * + *,
+  .hero-name,
+  .index-words {
+    animation: none;
+  }
+  .slots .slot > * {
+    animation: none !important;
+  }
+  .strips > li,
+  .strip-img,
+  .strip-more {
+    transition: none;
+  }
 }
 .t-hero {
-  font-size: calc(clamp(2.3rem, 4.6vw, 4.4rem) * var(--h-scale, 1)); /* --h-scale: the size chosen in the SEO studio */
+  font-size: calc(clamp(2.3rem, 4.4vw, 4.25rem) * var(--h-scale, 1)); /* --h-scale: the size chosen in the SEO studio */
   line-height: 1.06;
 }
 .t-section {
-  font-size: calc(clamp(2rem, 3.2vw, 3.1rem) * var(--h-scale, 1));
+  font-size: calc(clamp(2rem, 3.3vw, 3.2rem) * var(--h-scale, 1));
   line-height: 1.1;
   letter-spacing: -0.01em;
 }
@@ -428,6 +625,44 @@ html:has([data-studio]) .display {
   font-size: 1.0938rem;
   line-height: 1.7;
 }
+/* phones: everything a step smaller, on the website only. Fields keep 1rem, or iPhones zoom in on them. */
+@media (max-width: 767px) {
+  html:not(:has([data-studio])) {
+    body,
+    [data-after-hero] {
+      font-size: 0.9375rem;
+    }
+    .prose-sea {
+      font-size: 1rem;
+    }
+    .prose-sea h1 {
+      font-size: 1.6rem;
+    }
+    .prose-sea h2 {
+      font-size: 1.4rem;
+    }
+    .prose-sea :is(h3, blockquote) {
+      font-size: 1.15rem;
+    }
+    .t-hero {
+      font-size: calc(1.85rem * var(--h-scale, 1));
+    }
+    .t-section {
+      font-size: calc(1.6rem * var(--h-scale, 1));
+      line-height: 1.16;
+    }
+    .t-title {
+      font-size: 1.35rem;
+    }
+    .t-card {
+      font-size: 1.1rem;
+    }
+    .t-lead {
+      font-size: 0.9688rem;
+      line-height: 1.65;
+    }
+  }
+}
 /* line masks clip at the line box: leave room for Bodoni's descenders */
 .split-line {
   padding-bottom: 0.18em;
@@ -442,7 +677,22 @@ html:has([data-studio]) .display {
   transition: scale 1.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .card-shade {
-  background: linear-gradient(to top, rgb(8 19 32 / 0.88), rgb(8 19 32 / 0.62) 16%, rgb(8 19 32 / 0.2) 33%, transparent 48%);
+  background: linear-gradient(to top, rgb(7 26 54 / 0.88), rgb(7 26 54 / 0.62) 16%, rgb(7 26 54 / 0.2) 33%, transparent 48%);
+}
+/* a fine copper line closes around the picture on hover */
+.card-shade::after {
+  content: "";
+  position: absolute;
+  inset: 0.5rem;
+  border: 1px solid var(--color-gold-light);
+  border-radius: calc(var(--radius-port) - 0.5rem);
+  opacity: 0;
+  scale: 1.04;
+  transition: opacity 0.5s ease, scale 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.group:focus-visible .card-shade::after {
+  opacity: 0.85;
+  scale: 1;
 }
 .group:focus-visible .card-img {
   scale: 1.05;
@@ -450,6 +700,33 @@ html:has([data-studio]) .display {
 @media (hover: hover) {
   .group:hover .card-img {
     scale: 1.05;
+  }
+  .group:hover .card-shade::after {
+    opacity: 0.85;
+    scale: 1;
+  }
+}
+
+/* ---- small tiles (facts, amenities, routes) and reviews: a copper edge and a slight lift.
+   `translate`, not `transform`: MotionRoot animates that one */
+.tile {
+  transition: border-color 0.4s ease, background-color 0.4s ease, box-shadow 0.4s ease, translate 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (hover: hover) {
+  .tile:hover {
+    border-color: var(--color-gold);
+    background-color: var(--card);
+    translate: 0 -3px;
+  }
+}
+/* the comforts on board: the icon rises a little */
+.comfort img {
+  transition: translate 0.5s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease;
+}
+@media (hover: hover) {
+  .comfort:hover img {
+    translate: 0 -4px;
+    opacity: 1;
   }
 }
 .card-focus {
@@ -480,15 +757,15 @@ html:has([data-studio]) .display {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(to top, rgb(4 22 30 / 0.86), rgb(4 22 30 / 0.5) 45%, rgb(4 22 30 / 0.12) 80%),
-    linear-gradient(to right, rgb(4 22 30 / 0.35), transparent 60%);
+    linear-gradient(to top, rgb(7 26 54 / 0.86), rgb(7 26 54 / 0.5) 45%, rgb(7 26 54 / 0.12) 80%),
+    linear-gradient(to right, rgb(7 26 54 / 0.35), transparent 60%);
 }
 .stage-shade-bow {
-  background: linear-gradient(to bottom, rgb(4 22 30 / 0.6), rgb(4 22 30 / 0.05) 45%, rgb(4 22 30 / 0.1) 60%, rgb(4 22 30 / 0.85));
+  background: linear-gradient(to bottom, rgb(7 26 54 / 0.6), rgb(7 26 54 / 0.05) 45%, rgb(7 26 54 / 0.1) 60%, rgb(7 26 54 / 0.85));
 }
 @media (max-width: 767px) {
   .stage-shade-bow {
-    background: linear-gradient(to bottom, rgb(4 22 30 / 0.65), rgb(4 22 30 / 0.1) 42%, rgb(4 22 30 / 0.72) 64%, rgb(4 22 30 / 0.95));
+    background: linear-gradient(to bottom, rgb(7 26 54 / 0.65), rgb(7 26 54 / 0.1) 42%, rgb(7 26 54 / 0.72) 64%, rgb(7 26 54 / 0.95));
   }
 }
 .stage-words {
@@ -738,8 +1015,15 @@ html:active-view-transition-type(new-page)::view-transition-new(root) {
     animation: none !important;
   }
   .card-img,
+  .card-shade::after,
+  .tile,
+  .comfort img,
   .faq::details-content {
     transition: none;
+  }
+  .tile:hover,
+  .comfort:hover img {
+    translate: none;
   }
 }
 

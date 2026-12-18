@@ -54,7 +54,7 @@ export function ChosenGallery({ photos, ...props }: { name: string; photos: stri
 function BoatRow({ b, on }: { b: PublicBoat; on?: boolean }) {
   return (
     <>
-      <span className="relative block h-14 w-20 shrink-0 overflow-hidden rounded-[0.6rem] bg-navy-deep/10">
+      <span className="relative block h-14 w-20 shrink-0 overflow-hidden rounded-xl bg-navy-deep/10">
         {(b.photos[0] ?? b.photo) && <Image src={b.photos[0] ?? b.photo} alt="" fill sizes="5rem" className="object-cover" />}
       </span>
       <span className="min-w-0 flex-1">
@@ -62,7 +62,7 @@ function BoatRow({ b, on }: { b: PublicBoat; on?: boolean }) {
         <span className="mt-0.5 block text-[0.8125rem] leading-snug text-(--mute)">{factsOf(b).join(" · ") || "Ask us for the details"}</span>
       </span>
       {on !== undefined && (
-        <span aria-hidden className={`grid size-5 shrink-0 place-items-center rounded-full ${on ? "bg-(--accent) text-white" : ""}`}>
+        <span aria-hidden className={`grid size-5 shrink-0 place-items-center rounded-full ${on ? "bg-(--accent) text-(--bg)" : ""}`}>
           {on && (
             <svg viewBox="0 0 24 24" className="size-3" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
               <path d="m5 12.5 4.5 4.5L19 7.5" />
@@ -144,8 +144,8 @@ export function BoatChooser() {
           id={`${id}-button`}
           onClick={() => (open ? setOpen(false) : show())}
           onKeyDown={onKey}
-          className={`flex w-full items-center gap-3 rounded-[0.9rem] border bg-white p-2.5 text-left transition-[border-color,box-shadow] duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent) ${
-            open ? "border-(--accent) shadow-[0_10px_30px_-18px_rgb(23_32_42/0.45)]" : "border-(--rule) hover:border-(--accent)/60"
+          className={`flex w-full items-center gap-3 rounded-xl border bg-(--card) p-2.5 text-left transition-[border-color,box-shadow] duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent) ${
+            open ? "border-(--accent) shadow-[0_10px_30px_-18px_rgb(0_0_0/0.45)]" : "border-(--rule) hover:border-(--accent)/60"
           }`}
         >
           {chosen && <BoatRow b={chosen} />}
@@ -158,7 +158,7 @@ export function BoatChooser() {
             id={`${id}-list`}
             role="listbox"
             aria-labelledby={`${id}-label`}
-            className="absolute inset-x-0 top-full z-30 mt-2 max-h-80 overflow-y-auto rounded-[0.9rem] border border-(--rule) bg-white p-1.5 shadow-[0_18px_40px_-16px_rgb(23_32_42/0.45)]"
+            className="absolute inset-x-0 top-full z-30 mt-2 max-h-80 overflow-y-auto rounded-xl border border-(--rule) bg-(--card) p-1.5 shadow-[0_18px_40px_-16px_rgb(0_0_0/0.45)]"
           >
             {boats.map((b, i) => {
               const on = b.id === chosen?.id;
@@ -170,7 +170,7 @@ export function BoatChooser() {
                   aria-selected={on}
                   onPointerEnter={() => setActive(i)}
                   onClick={() => pick(i)}
-                  className={`flex cursor-pointer items-center gap-3 rounded-[0.7rem] p-2 ${i === active ? "bg-(--accent)/8" : ""}`}
+                  className={`flex cursor-pointer items-center gap-3 rounded-xl p-2 ${i === active ? "bg-(--accent)/8" : ""}`}
                 >
                   <BoatRow b={b} on={on} />
                 </li>

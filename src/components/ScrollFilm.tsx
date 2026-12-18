@@ -35,14 +35,14 @@ const fingerprint = (text: string) => {
   return (h >>> 0).toString(36);
 };
 
-/** The stills are every second frame: STEP in scripts/export-hero.mjs */
+/** The stills are every second frame: STEP in scripts/export-hero-one.mjs */
 const STILLS = 2;
 
 /** Screens no wider than the 3:4 crop, so it covers them at full source height */
 const PORTRAIT = "(max-width: 767px) and (max-aspect-ratio: 3/4)";
 
-/** Size of the full film in each folder (scripts/export-hero-film.mjs, PORTRAIT in scripts/hero-look.mjs) */
-const FILM = { lg: { w: 1920, h: 1080 }, sm: { w: 810, h: 1080 } };
+/** Size of the full film (SIZE in scripts/export-hero-one.mjs); one film for every screen, cropped to cover it */
+const FILM = { lg: { w: 1920, h: 1080 }, sm: { w: 1920, h: 1080 } };
 
 /**
  * Scroll-scrubbed film drawn to a canvas, so the camera moves exactly with the scroll in both directions (smooth on
@@ -60,6 +60,43 @@ export default function ScrollFilm({ frames, pace: givenPace, src, captions: giv
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const hasIntro = Boolean(intro);
 
+  // The words rise once, after their fonts are there and the section is in its pin (globals.css .sf-ready)
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    let done = false, raf = 0;
+    const start = performance.now();
+    const ready = () => {
+      if (done) return;
+      const pinned = el.parentElement?.classList.contains("pin-spacer");
+      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      // a pin that never comes, or a font, holds them back no longer than 2.5 s
+      if (!pinned && !still && performance.now() - start < 2500) {
+        raf = requestAnimationFrame(ready);
+        return;
+      }
+      done = true;
+      const words = el.querySelector(".hero-words");
+      if (words && !still) {
+        const name = words.querySelector(".hero-name");
+        if (name) gsap.fromTo(name, { yPercent: 105 }, { yPercent: 0, duration: 1.5, ease: "expo.out", delay: 0.1 });
+        gsap.fromTo(
+          [...words.children].slice(1),
+          { autoAlpha: 0, y: 24 },
+          { autoAlpha: 1, y: 0, duration: 1.4, ease: "expo.out", stagger: 0.15, delay: 0.15, clearProps: "transform" },
+        );
+      }
+      el.classList.add("sf-ready");
+    };
+    const late = setTimeout(ready, 2500);
+    document.fonts.ready.then(ready, ready);
+    return () => {
+      done = true;
+      cancelAnimationFrame(raf);
+      clearTimeout(late);
+    };
+  }, []);
+
   useEffect(() => {
     const el = root.current;
     const canvas = canvasRef.current;
@@ -76,7 +113,7 @@ export default function ScrollFilm({ frames, pace: givenPace, src, captions: giv
     let visible = true;
     let batch = 0; // bumped to abandon work in flight (rotation, unmount)
     let aborter = new AbortController();
-    let ext = "avif";
+    let ext = "webp"; // the stills are WebP only (scripts/export-hero-one.mjs)
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const net = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
     const thrifty = Boolean(net?.saveData || (net?.effectiveType && net.effectiveType !== "4g")); // the light film will do
@@ -123,13 +160,8 @@ export default function ScrollFilm({ frames, pace: givenPace, src, captions: giv
       const a = bitmaps.get(i), b = bitmaps.get(j);
       const part = (playhead.f - i) / (j - i);
       const mix = part + (Math.round(part) - part) * rest;
-      if (a && b && mix >= 0.98) return put(b, 1);
-      if (a && b && mix > 0.02 && mix < 0.98) {
-        put(a, 1);
-        put(b, mix);
-        ctx2d.globalAlpha = 1;
-        return;
-      }
+      // the nearest real frame, never two laid over each other: a blend shows as a double, soft picture while moving
+      if (a && b) return put(mix < 0.5 ? a : b, 1);
       let best = -1;
       for (const k of bitmaps.keys()) if (best < 0 || Math.abs(k - current) < Math.abs(best - current)) best = k;
       const img = bitmaps.get(best);
@@ -612,11 +644,9 @@ export default function ScrollFilm({ frames, pace: givenPace, src, captions: giv
     // React-owned wrapper keeps GSAP's pin-spacer DOM move invisible to React. It is as tall as the pin will make it from the
     // start, or the next section would cover the hero until the scripts have run. Without scripts or motion nothing is pinned.
     <div style={{ "--film": `${(1 + length + (overlap ? 1 : 0)) * 100}svh` } as React.CSSProperties} className="min-h-(--film) motion-reduce:min-h-0 noscript:min-h-0">
-      <section ref={root} data-film className="relative h-[100svh] overflow-hidden bg-navy-deep text-white">
+      <section ref={root} data-film className="relative h-[100svh] overflow-hidden bg-[#244461] text-white">
         {/* poster until the first frame is decoded */}
         <picture>
-          <source media={PORTRAIT} type="image/avif" srcSet={`${src.sm}/001.avif`} />
-          <source media={PORTRAIT} srcSet={`${src.sm}/001.webp`} />
           <source type="image/avif" srcSet={`${src.lg}/001.avif`} />
           <img src={`${src.lg}/001.webp`} alt="" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
         </picture>
@@ -624,7 +654,7 @@ export default function ScrollFilm({ frames, pace: givenPace, src, captions: giv
           ref={canvasRef}
           className="absolute inset-0 h-full w-full"
           role="img"
-          aria-label="Camera flies toward a yacht at anchor off Dubai, over its aft deck and into the main salon"
+          aria-label="Aerial view of a white motor yacht cruising across the blue sea off Dubai, leaving a long white wake"
         />
         {/* just enough shade for the menu and the words; the picture itself stays clear */}
         <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgb(0_0_0/0.45),transparent_24%,transparent_58%,rgb(0_0_0/0.5))]" />

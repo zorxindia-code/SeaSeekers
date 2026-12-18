@@ -38,18 +38,18 @@ export default function YachtPackages({ packages }: { packages: Package[] }) {
               aria-selected={on}
               aria-controls="package-panel"
               onClick={() => setHours(p.hours)}
-              className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-[0.9375rem] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent) ${
-                on ? "border-navy-deep bg-navy-deep text-white" : "border-(--rule) bg-white hover:border-navy-deep/40"
+              className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-[0.9375rem] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent) ${
+                on ? "border-gold bg-gold text-ink" : "border-(--rule) bg-(--card) hover:border-gold"
               }`}
             >
-              <Clock className={`size-4 ${on ? "text-gold" : "text-(--accent)"}`} />
+              <Clock className={`size-4 ${on ? "text-ink" : "text-(--accent)"}`} />
               {hoursLabel(p.hours)}
             </button>
           );
         })}
       </div>
 
-      <div id="package-panel" role="tabpanel" aria-live="polite" className="mt-4 rounded-[1.1rem] border border-(--rule) bg-white p-5 shadow-[0_10px_30px_-20px_rgb(8_19_32/0.35)]">
+      <div id="package-panel" role="tabpanel" aria-live="polite" className="mt-4 rounded-xl border border-(--rule) bg-(--card) p-5 shadow-[0_10px_30px_-20px_rgb(0_0_0/0.35)]">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <p className="font-serif text-[1.35rem] leading-tight">{hoursLabel(pack.hours)} trip</p>
           <p className="text-[0.875rem] text-(--mute)">
@@ -62,7 +62,7 @@ export default function YachtPackages({ packages }: { packages: Package[] }) {
               <li key={s.slug}>
                 <Link
                   href={`/services/${s.slug}`}
-                  className="flex items-center gap-3 rounded-[0.75rem] bg-foam/70 px-3 py-2.5 text-[0.9375rem] font-medium transition-colors hover:bg-foam"
+                  className="flex items-center gap-3 rounded-xl bg-(--bg) px-3 py-2.5 text-[0.9375rem] font-medium transition-colors hover:bg-gold/25"
                 >
                   <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#1f7a4d] text-white" aria-hidden>
                     <Check className="size-3.5" />

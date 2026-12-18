@@ -27,10 +27,10 @@ export default async function Blog() {
       <SiteHeader site={site} home={false} />
       <PageTransition>
 <main id="top" tabIndex={-1} className="outline-none">
-        <section data-tone="deep" className="pb-16 pt-40 md:pb-24 md:pt-52">
+        <section data-tone="deep" className="pb-16 pt-40 text-center md:pb-24 md:pt-52">
           <div className="container-x">
             <Title heading={intro} as="h1" className="display t-hero" />
-            <Tagged tag={intro.bodyTag} as="p" className="mt-5 max-w-xl t-lead text-(--mute)">
+            <Tagged tag={intro.bodyTag} as="p" className="mx-auto mt-5 max-w-xl t-lead text-(--mute)">
               {intro.body}
             </Tagged>
           </div>
@@ -65,7 +65,7 @@ export default async function Blog() {
                 ))}
               </ul>
             ) : (
-              <p className="t-lead text-(--mute)">The first post is on its way.</p>
+              <p className="text-center t-lead text-(--mute)">The first post is on its way.</p>
             )}
           </div>
         </section>
