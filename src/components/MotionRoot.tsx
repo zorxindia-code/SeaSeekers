@@ -7,6 +7,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import type { Aos } from "@/lib/motion";
 import { heldIn, stagePoint, stages } from "@/lib/stages";
+import { scenes } from "@/lib/scenes";
 import { movedLink } from "@/lib/links";
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
@@ -18,9 +19,9 @@ ScrollTrigger.config({ ignoreMobileResize: true });
  * Pieces come in every time they are scrolled to, going down (from below) and coming back up (from above).
  * They are put away again only once they are completely out of sight, so nothing vanishes while it is read.
  *  data-aos        fade-up, fade-down, fade-left, fade-right or zoom-in (data-aos-delay="120": milliseconds)
- *  data-aos-img    on a picture frame: the picture inside also settles from a slight zoom
+ *  data-aos-img    on a picture frame: it opens upwards like a curtain, and the picture inside settles from a zoom
  *  data-lines      heading whose lines rise one after another
- * Tied to the scroll (lib/stages): data-stage sections, and data-opens picture frames.
+ * Tied to the scroll: the scenes of the home page (lib/scenes); and (lib/stages): data-stage sections, and data-opens picture frames.
  */
 export default function MotionRoot() {
   useEffect(() => {
@@ -152,7 +153,13 @@ export default function MotionRoot() {
         eachVisit(
           el,
           (dir) => {
-            gsap.fromTo(
+            if (imgs.length)
+              gsap.fromTo(
+                el,
+                { opacity: 1, clipPath: dir > 0 ? "inset(100% 0% 0% 0%)" : "inset(0% 0% 100% 0%)" },
+                { clipPath: "inset(0% 0% 0% 0%)", duration: 1.5, delay, ease: "power4.inOut", overwrite: true },
+              );
+            else gsap.fromTo(
               el,
               {
                 opacity: 0,
@@ -175,7 +182,7 @@ export default function MotionRoot() {
             if (imgs.length)
               gsap.fromTo(
                 imgs,
-                { scale: 1.2 },
+                { scale: 1.35 },
                 {
                   scale: 1,
                   duration: 2.4,
@@ -237,6 +244,7 @@ export default function MotionRoot() {
 
       // ---- tied to the scroll
       stages();
+      scenes();
     });
 
     // Pins change the page height; without this Lenis can cap the first anchor jump short of its target
@@ -280,7 +288,7 @@ export default function MotionRoot() {
       ScrollTrigger.removeEventListener("refresh", syncLenis);
       gsap.killTweensOf(moving);
       ctx.revert();
-      gsap.set(moving, { clearProps: "transform,opacity" });
+      gsap.set(moving, { clearProps: "transform,opacity,clipPath" });
       ro.disconnect();
       document.removeEventListener("click", onClick);
       window.removeEventListener("seaseekers:scroll-lock", onLock);

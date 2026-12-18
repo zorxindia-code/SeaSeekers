@@ -69,7 +69,7 @@ export default function BookNow({ className = BTN_GOLD, children = "Book now", .
 }
 
 const INPUT =
-  "w-full rounded-[0.8rem] border border-[#17202a33] bg-white px-4 py-3 text-base text-ink outline-none transition-[border-color,box-shadow] placeholder:text-[#5a5f6799] focus:border-(--accent) focus:shadow-[0_0_0_3px_#cfa75f40] aria-invalid:border-[#a52a2a]";
+  "w-full rounded-xl border border-(--rule) bg-(--card) px-4 py-3 text-base text-(--fg) outline-none transition-[border-color,box-shadow] placeholder:text-(--mute)/70 focus:border-(--accent) focus:shadow-[0_0_0_3px_#1257a833] aria-invalid:border-[#b3261e]";
 
 type Errors = Record<string, string>;
 
@@ -103,7 +103,7 @@ function Field({
       </span>
       {children}
       {errors[name] && (
-        <span id={`booking-${name}-error`} className="mt-1.5 block text-[0.8125rem] text-[#a52a2a]">
+        <span id={`booking-${name}-error`} className="mt-1.5 block text-[0.8125rem] text-[#b3261e]">
           {errors[name]}
         </span>
       )}
@@ -122,7 +122,7 @@ function SignIn({ chat, href, failed }: { chat: string; href: string; failed: bo
   return (
     <div className="py-2">
       {failed && (
-        <p role="alert" className="mb-5 text-[#a52a2a]">
+        <p role="alert" className="mb-5 text-[#b3261e]">
           You are not signed in yet. Please try again, or write to us on WhatsApp.
         </p>
       )}
@@ -131,7 +131,7 @@ function SignIn({ chat, href, failed }: { chat: string; href: string; failed: bo
       <div className="mt-7 flex flex-wrap items-center gap-x-8 gap-y-4">
         <a
           href={href}
-          className="inline-flex items-center gap-3 rounded-[0.8rem] border border-[#747775] bg-white px-5 py-3 font-medium text-[#1f1f1f] transition-colors hover:bg-[#f2f5f8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)"
+          className="inline-flex items-center gap-3 rounded-xl border border-[#747775] bg-white px-5 py-3 font-medium text-[#1f1f1f] transition-colors hover:bg-[#f2f5f8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)"
         >
           <svg aria-hidden viewBox="0 0 48 48" className="size-5">
             <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
@@ -264,7 +264,7 @@ function BookingDialog({ service, yachts, packages = [], hours: asked, chat, cho
       aria-labelledby="booking-title"
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && !busy && onClose()}
-      className="m-auto max-h-[92svh] w-[calc(100vw-1.5rem)] max-w-2xl overflow-hidden rounded-[1.5rem] bg-foam p-0 text-ink shadow-2xl backdrop:bg-navy-deep/75"
+      className="m-auto max-h-[92svh] w-[calc(100vw-1.5rem)] max-w-2xl overflow-hidden rounded-xl border border-(--rule) bg-foam p-0 text-(--fg) shadow-2xl backdrop:bg-navy-deep/75"
     >
       <div className="flex max-h-[92svh] flex-col">
         <div className="flex items-start justify-between gap-4 bg-navy-deep px-6 py-5 text-white sm:px-8">
@@ -361,9 +361,9 @@ function BookingDialog({ service, yachts, packages = [], hours: asked, chat, cho
                         </option>
                       ))}
                     </select>
-                    <span role="radiogroup" aria-label="AM or PM" className="flex shrink-0 overflow-hidden rounded-[0.8rem] border border-[#17202a33] bg-white">
+                    <span role="radiogroup" aria-label="AM or PM" className="flex shrink-0 overflow-hidden rounded-xl border border-(--rule) bg-(--card)">
                       {(["AM", "PM"] as const).map((half) => (
-                        <label key={half} className="relative grid cursor-pointer place-items-center px-3 text-[0.9375rem] font-medium transition-colors has-checked:bg-navy-deep has-checked:text-white has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-(--accent)">
+                        <label key={half} className="relative grid cursor-pointer place-items-center px-3 text-[0.9375rem] font-medium transition-colors has-checked:bg-gold has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-(--accent)">
                           <input type="radio" name="timeHalf" value={half} defaultChecked={half === "PM"} className="sr-only" />
                           {half}
                         </label>
@@ -401,7 +401,7 @@ function BookingDialog({ service, yachts, packages = [], hours: asked, chat, cho
                 </label>
               </div>
               {error && (
-                <p role="alert" className="mt-5 text-[#a52a2a]">
+                <p role="alert" className="mt-5 text-[#b3261e]">
                   {error}{" "}
                   <a href={chat} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
                     Or write to us on WhatsApp

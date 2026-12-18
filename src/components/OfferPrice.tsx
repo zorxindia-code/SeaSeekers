@@ -40,9 +40,9 @@ export default function OfferPrice({ service, size = "page" }: Props) {
   }
 
   return page ? (
-    <div className="mt-4 rounded-[1rem] border border-(--accent)/40 bg-(--accent)/6 p-4">
+    <div className="mt-4 rounded-xl border border-(--accent)/40 bg-(--accent)/6 p-4">
       <p className="flex flex-wrap items-center gap-2">
-        <span className="rounded-full bg-(--accent) px-2.5 py-0.5 text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-white">Offer</span>
+        <span className="rounded-full bg-(--accent) px-2.5 py-0.5 text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-(--bg)">Offer</span>
         <span className="text-[0.875rem] font-medium text-(--accent)">Save {offer.off}%</span>
       </p>
       <p className="mt-2.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
@@ -56,7 +56,7 @@ export default function OfferPrice({ service, size = "page" }: Props) {
     </div>
   ) : (
     <p className="mt-3 flex flex-wrap items-baseline gap-x-1.5">
-      <span className="rounded-full bg-(--accent) px-2 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-white">Offer</span>
+      <span className="rounded-full bg-(--accent) px-2 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-(--bg)">Offer</span>
       <span className="font-semibold">{offer.amount}</span>
       <span className="text-[0.9375rem] text-(--mute)">{offer.per}</span>
       <s className="text-[0.9375rem] text-(--mute)" aria-label={`instead of ${offer.was}`}>

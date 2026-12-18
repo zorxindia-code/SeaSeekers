@@ -149,7 +149,8 @@ export default function Rail({
     <div>
       <div className="container-x flex items-end justify-between gap-8">
         {head}
-        <div data-aos="fade-up" className="hidden shrink-0 gap-3 pb-1 md:flex">
+        {/* none when every card already fits; room at the right for the WhatsApp and Instagram buttons (FloatingSocial) */}
+        <div data-aos="fade-up" className={`mr-13 shrink-0 gap-3 pb-1 md:mr-10 lg:mr-7 ${edge.start && edge.end ? "hidden" : "flex"}`}>
           <button type="button" aria-label={`Previous, ${label}`} disabled={edge.start} onClick={() => go(-1)} className={button}>
             <Arrow className="size-5 rotate-180" />
           </button>

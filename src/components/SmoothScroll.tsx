@@ -34,7 +34,10 @@ export default function SmoothScroll() {
           const el = target as HTMLElement;
           el.style.opacity = "";
           const timing = { duration: 1400, delay: Number(el.dataset.aosDelay || 0), easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" as const };
-          el.animate([{ opacity: 0, transform: "translateY(48px)" }, { opacity: 1, transform: "none" }], timing);
+          // pictures open upwards like a curtain, the rest rises
+          if (el.hasAttribute("data-aos-img"))
+            el.animate([{ clipPath: "inset(100% 0 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { ...timing, easing: "cubic-bezier(0.77, 0, 0.18, 1)" });
+          else el.animate([{ opacity: 0, transform: "translateY(48px)" }, { opacity: 1, transform: "none" }], timing);
           el.querySelectorAll("img").forEach((img) =>
             img.animate([{ transform: "scale(1.16)" }, { transform: "none" }], { ...timing, duration: 2200 }),
           );

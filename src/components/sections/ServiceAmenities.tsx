@@ -18,9 +18,9 @@ export default function ServiceAmenities({ amenities }: { amenities: Amenity[] }
           <li
             key={`${a.title}-${i}`}
             title={a.text || undefined}
-            className="flex items-center gap-2.5 rounded-[0.9rem] border border-(--rule) bg-white/60 p-2.5"
+            className="tile flex items-center gap-2.5 rounded-xl border border-(--rule) bg-(--card) p-2.5"
           >
-            <span className="grid size-9 shrink-0 place-items-center rounded-[0.6rem] bg-navy-deep text-white">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-gold text-ink">
               <AmenitySvg icon={a.icon} className="size-5" />
             </span>
             <span className="min-w-0 text-[0.875rem] font-medium leading-snug">{a.title}</span>

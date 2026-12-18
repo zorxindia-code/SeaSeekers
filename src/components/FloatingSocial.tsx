@@ -29,14 +29,14 @@ export default function FloatingSocial({ site }: { site: Site }) {
   const b = site.content.business;
   const facebook = b.facebook ?? "";
   const links = [
-    { href: whatsapp(b), label: "Chat with us on WhatsApp", icon: <WhatsAppIcon />, tone: "bg-[#25d366]" },
+    { href: whatsapp(b), label: "Chat with us on WhatsApp", icon: <WhatsAppIcon />, tone: "hover:bg-[#1da851]" },
     b.instagram && {
       href: b.instagram,
       label: "Sea Seakers on Instagram",
       icon: <InstagramIcon />,
-      tone: "bg-[radial-gradient(circle_at_30%_110%,#fdf497_0%,#fd5949_45%,#d6249f_60%,#285aeb_90%)]",
+      tone: "hover:bg-[#d6249f]",
     },
-    facebook && { href: facebook, label: "Sea Seakers on Facebook", icon: <FacebookIcon />, tone: "bg-[#1877f2]" },
+    facebook && { href: facebook, label: "Sea Seakers on Facebook", icon: <FacebookIcon />, tone: "hover:bg-[#1877f2]" },
   ].filter(Boolean) as { href: string; label: string; icon: React.ReactNode; tone: string }[];
   return (
     <nav aria-label="Follow and chat" className="fixed right-3 top-1/2 z-40 flex -translate-y-1/2 flex-col gap-2.5 md:right-5 md:gap-3">
@@ -47,7 +47,7 @@ export default function FloatingSocial({ site }: { site: Site }) {
           {...out}
           aria-label={l.label}
           title={l.label}
-          className={`grid size-11 place-items-center rounded-xl text-white shadow-[0_8px_24px_-10px_rgb(8_19_32/0.6)] ring-1 ring-white/20 transition-transform duration-300 hover:-translate-x-1 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold md:size-12 ${l.tone}`}
+          className={`grid size-11 place-items-center rounded-xl bg-navy-deep/80 text-white shadow-[0_8px_24px_-10px_rgb(0_0_0/0.6)] ring-1 ring-white/20 transition-[scale,translate,background-color] duration-300 hover:-translate-x-1 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold md:size-12 ${l.tone}`}
         >
           {l.icon}
         </a>

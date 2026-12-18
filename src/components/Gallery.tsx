@@ -191,7 +191,7 @@ export default function Gallery({
                 want(i);
                 setAt(i);
               }}
-              className={`group relative block w-full aspect-[4/3] overflow-hidden rounded-[0.6rem] outline-2 outline-offset-2 transition-[opacity,outline-color] duration-300 md:rounded-[0.8rem] ${
+              className={`group relative block w-full aspect-[4/3] overflow-hidden rounded-xl outline-2 outline-offset-2 transition-[opacity,outline-color] duration-300 md:rounded-xl ${
                 i === at ? "outline-(--accent)" : "opacity-70 outline-transparent hover:opacity-100 focus-visible:outline-(--fg)"
               }`}
             >

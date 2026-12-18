@@ -7,8 +7,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { accessUnits, coarseToFine } from "./hero-units.mjs";
 
-const GOP = 8;
-const SIZE = { lg: { width: 1280, height: 720, crf: 25 }, sm: { width: 540, height: 720, crf: 25 } };
+const GOP = 4;
+const SIZE = { lg: { width: 1280, height: 720, crf: 22 }, sm: { width: 540, height: 720, crf: 22 } };
 
 const tmp = mkdtempSync(join(tmpdir(), "hero-preview-"));
 try {

@@ -143,7 +143,7 @@ export default function YachtShowcase({ items }: { items: ShowcaseItem[] }) {
         <div className="flex flex-col lg:order-1 lg:col-span-5" aria-live="polite">
           <div key={item.slug} className="showcase-words">
             <p className="showcase-line" style={{ animationDelay: "0.25s" }}>
-              <span className="inline-block rounded-full border border-(--rule) bg-white/80 px-3 py-1 text-[0.75rem] font-medium text-ink">{item.badge}</span>
+              <span className="inline-block rounded-[3px] border border-(--rule) bg-white/80 px-3 py-1 text-[0.75rem] font-medium text-ink">{item.badge}</span>
             </p>
             <h3 className="showcase-line display mt-4 text-[clamp(1.9rem,3.4vw,3.2rem)] leading-[1.05]" style={{ animationDelay: "0.35s" }}>
               <span>{item.title}</span>
