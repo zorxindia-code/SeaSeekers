@@ -15,7 +15,7 @@ export function HeroWords({ site }: { site: Site }) {
   const welcome = site.content["home.welcome"];
   const H = (hero.tag || "h1") as "h1";
   return (
-    <div className="hero-words container-x flex h-full flex-col items-start justify-end pb-[clamp(2.5rem,7vh,5rem)] text-left">
+    <div className="hero-words container-x flex h-full flex-col items-start justify-end pb-[calc(clamp(2.5rem,7vh,5rem)+100lvh-100svh)] text-left">
       <H className="display text-[calc(min(11vw,12svh)*var(--h-scale,1))] leading-[0.95] lg:text-[calc(min(6.5vw,13svh)*var(--h-scale,1))]" style={headingStyle(hero.size)}>
         <span className="block overflow-clip pb-[0.06em]">
           <span className="hero-name block">

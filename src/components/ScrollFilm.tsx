@@ -60,6 +60,15 @@ export default function ScrollFilm({ frames, pace: givenPace, src, captions: giv
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const hasIntro = Boolean(intro);
 
+  // Pulling past the top of the page would drag the film down and show the page above it (phones)
+  useEffect(() => {
+    const html = document.documentElement;
+    html.style.overscrollBehaviorY = "none";
+    return () => {
+      html.style.overscrollBehaviorY = "";
+    };
+  }, []);
+
   // The words rise once, after their fonts are there and the section is in its pin (globals.css .sf-ready)
   useEffect(() => {
     const el = root.current;
@@ -592,7 +601,7 @@ export default function ScrollFilm({ frames, pace: givenPace, src, captions: giv
         scrollTrigger: {
           trigger: el,
           start: "top top",
-          end: () => "+=" + window.innerHeight * total,
+          end: () => "+=" + el.offsetHeight * total, // in its own height (100lvh), as the wrapper below reserves it
           pin: true,
           scrub: true, // Lenis already eases the scroll; easing the film again on top would make it trail behind
           anticipatePin: 1,
@@ -642,9 +651,10 @@ export default function ScrollFilm({ frames, pace: givenPace, src, captions: giv
 
   return (
     // React-owned wrapper keeps GSAP's pin-spacer DOM move invisible to React. It is as tall as the pin will make it from the
-    // start, or the next section would cover the hero until the scripts have run. Without scripts or motion nothing is pinned.
-    <div style={{ "--film": `${(1 + length + (overlap ? 1 : 0)) * 100}svh` } as React.CSSProperties} className="min-h-(--film) motion-reduce:min-h-0 noscript:min-h-0">
-      <section ref={root} data-film className="relative h-[100svh] overflow-hidden bg-[#244461] text-white">
+    // start, or the next section would cover the hero until the scripts have run. In lvh, the tallest the screen gets: phones
+    // grow the screen as their toolbars hide, and a film in svh would leave a band of page under it. Without scripts or motion nothing is pinned.
+    <div style={{ "--film": `${(1 + length + (overlap ? 1 : 0)) * 100}lvh` } as React.CSSProperties} className="min-h-(--film) motion-reduce:min-h-0 noscript:min-h-0">
+      <section ref={root} data-film className="relative h-[100lvh] overflow-hidden bg-[#244461] text-white">
         {/* poster until the first frame is decoded */}
         <picture>
           <source type="image/avif" srcSet={`${src.lg}/001.avif`} />
