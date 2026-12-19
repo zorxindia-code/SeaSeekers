@@ -70,15 +70,6 @@ export default function ScrollFilm({ frames, pace: givenPace, src, captions: giv
     opened.current = { promise, resolve };
   }
 
-  // Pulling past the top of the page would drag the film down and show the page above it (phones)
-  useEffect(() => {
-    const html = document.documentElement;
-    html.style.overscrollBehaviorY = "none";
-    return () => {
-      html.style.overscrollBehaviorY = "";
-    };
-  }, []);
-
   // Curtain: two dark panels part, up and down, to open on the film. GSAP, not CSS: moving the section into its pin
   // would start a CSS animation over
   useEffect(() => {
@@ -730,7 +721,7 @@ export default function ScrollFilm({ frames, pace: givenPace, src, captions: giv
         <div className="sf-curtain pointer-events-none absolute inset-x-0 bottom-0 z-10 h-1/2 bg-[#0b2a44] noscript:hidden motion-reduce:hidden" />
         {/* loading: an old ship's wheel turns on the curtain until the first picture is there */}
         <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center noscript:hidden motion-reduce:hidden" role="status" aria-label="Loading">
-          <svg className="sf-wheel h-24 w-24 text-[#c9a35a] md:h-28 md:w-28" viewBox="-60 -60 120 120" fill="none" stroke="currentColor" aria-hidden="true">
+          <svg className="sf-wheel h-24 w-24 text-white md:h-28 md:w-28" viewBox="-60 -60 120 120" fill="none" stroke="currentColor" aria-hidden="true">
             {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
               <g key={a} transform={`rotate(${a})`}>
                 <line x1="0" y1="-8" x2="0" y2="-44" strokeWidth="4" strokeLinecap="round" />
