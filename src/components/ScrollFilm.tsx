@@ -26,6 +26,9 @@ type Props = {
 /** film.json, written by scripts/export-hero-film.mjs: the pieces of film.bin, in the order they are stored */
 type FilmIndex = { codec: string; width: number; height: number; gop: number; order: number[]; sizes: number[] };
 
+/** Seconds the words wait once the curtain starts to open */
+const CURTAIN = 0.5;
+
 const pad = (n: number) => String(n).padStart(3, "0");
 
 /** A short fingerprint of a film's index: its .bin is asked for under it, so browsers may keep the .bin for a year */
@@ -59,6 +62,13 @@ export default function ScrollFilm({ frames, pace: givenPace, src, captions: giv
   const root = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const hasIntro = Boolean(intro);
+  // settled once the curtain starts to open: the words wait for it
+  const opened = useRef<{ promise: Promise<void>; resolve: () => void }>(null!);
+  if (!opened.current) {
+    let resolve = () => {};
+    const promise = new Promise<void>((r) => (resolve = r));
+    opened.current = { promise, resolve };
+  }
 
   // Pulling past the top of the page would drag the film down and show the page above it (phones)
   useEffect(() => {
@@ -66,6 +76,46 @@ export default function ScrollFilm({ frames, pace: givenPace, src, captions: giv
     html.style.overscrollBehaviorY = "none";
     return () => {
       html.style.overscrollBehaviorY = "";
+    };
+  }, []);
+
+  // Curtain: two dark panels part, up and down, to open on the film. GSAP, not CSS: moving the section into its pin
+  // would start a CSS animation over
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const panels = el.querySelectorAll(".sf-curtain");
+    const wheel = el.querySelector(".sf-wheel");
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      gsap.set([panels, wheel?.parentElement], { autoAlpha: 0 });
+      opened.current.resolve();
+      return;
+    }
+    // the ship's wheel turns while the first picture loads: at least a moment, so it reads, and never past 4 s
+    const spin = gsap.to(wheel, { rotation: 360, duration: 2.4, ease: "none", repeat: -1 });
+    const img = el.querySelector("img");
+    const loaded = new Promise<void>((done) => {
+      if (!img || img.complete) return done();
+      img.addEventListener("load", () => done(), { once: true });
+      img.addEventListener("error", () => done(), { once: true });
+    });
+    const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+    let tl: gsap.core.Timeline | undefined;
+    let gone = false;
+    Promise.all([Promise.race([loaded, wait(4000)]), wait(1200)]).then(() => {
+        if (gone) return;
+        tl = gsap
+          .timeline()
+          .to(wheel, { autoAlpha: 0, scale: 0.8, duration: 0.4, ease: "power2.in" })
+          .add(() => opened.current.resolve())
+          .to(panels, { yPercent: (i: number) => (i ? 100 : -100), duration: 1.3, ease: "expo.inOut" }, "-=0.1")
+          .set([panels, wheel?.parentElement], { autoAlpha: 0 })
+          .add(() => spin.kill());
+    });
+    return () => {
+      gone = true;
+      spin.kill();
+      tl?.kill();
     };
   }, []);
 
@@ -85,14 +135,18 @@ export default function ScrollFilm({ frames, pace: givenPace, src, captions: giv
         return;
       }
       done = true;
+      opened.current.promise.then(() => !gone && rise(still));
+    };
+    let gone = false;
+    const rise = (still: boolean) => {
       const words = el.querySelector(".hero-words");
       if (words && !still) {
         const name = words.querySelector(".hero-name");
-        if (name) gsap.fromTo(name, { yPercent: 105 }, { yPercent: 0, duration: 1.5, ease: "expo.out", delay: 0.1 });
+        if (name) gsap.fromTo(name, { yPercent: 105 }, { yPercent: 0, duration: 1.5, ease: "expo.out", delay: CURTAIN });
         gsap.fromTo(
           [...words.children].slice(1),
           { autoAlpha: 0, y: 24 },
-          { autoAlpha: 1, y: 0, duration: 1.4, ease: "expo.out", stagger: 0.15, delay: 0.15, clearProps: "transform" },
+          { autoAlpha: 1, y: 0, duration: 1.4, ease: "expo.out", stagger: 0.15, delay: CURTAIN + 0.05, clearProps: "transform" },
         );
       }
       el.classList.add("sf-ready");
@@ -100,7 +154,7 @@ export default function ScrollFilm({ frames, pace: givenPace, src, captions: giv
     const late = setTimeout(ready, 2500);
     document.fonts.ready.then(ready, ready);
     return () => {
-      done = true;
+      done = gone = true;
       cancelAnimationFrame(raf);
       clearTimeout(late);
     };
@@ -670,6 +724,25 @@ export default function ScrollFilm({ frames, pace: givenPace, src, captions: giv
         <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgb(0_0_0/0.45),transparent_24%,transparent_58%,rgb(0_0_0/0.5))]" />
 
         {intro && <div className="sf-intro absolute inset-0 will-change-[opacity]">{intro}</div>}
+
+        {/* the curtain, opened by GSAP; not there without scripts or with reduced motion */}
+        <div className="sf-curtain pointer-events-none absolute inset-x-0 top-0 z-10 h-1/2 bg-[#0b2a44] noscript:hidden motion-reduce:hidden" />
+        <div className="sf-curtain pointer-events-none absolute inset-x-0 bottom-0 z-10 h-1/2 bg-[#0b2a44] noscript:hidden motion-reduce:hidden" />
+        {/* loading: an old ship's wheel turns on the curtain until the first picture is there */}
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center noscript:hidden motion-reduce:hidden" role="status" aria-label="Loading">
+          <svg className="sf-wheel h-24 w-24 text-[#c9a35a] md:h-28 md:w-28" viewBox="-60 -60 120 120" fill="none" stroke="currentColor" aria-hidden="true">
+            {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
+              <g key={a} transform={`rotate(${a})`}>
+                <line x1="0" y1="-8" x2="0" y2="-44" strokeWidth="4" strokeLinecap="round" />
+                <rect x="-3.5" y="-57" width="7" height="15" rx="3.5" fill="currentColor" stroke="none" />
+              </g>
+            ))}
+            <circle r="36" strokeWidth="6" />
+            <circle r="30" strokeWidth="1.5" opacity="0.6" />
+            <circle r="13" strokeWidth="3" />
+            <circle r="6" fill="currentColor" stroke="none" />
+          </svg>
+        </div>
 
         {captions.map((c, i) => (
           <div

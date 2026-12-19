@@ -98,8 +98,9 @@ export function OnBoard({ site }: { site: Site }) {
               </li>
             ))}
           </ul>
-          <div data-aos="fade-up" data-aos-img className="relative aspect-[5/4] overflow-hidden rounded-port lg:col-span-5 lg:aspect-square">
-            <Image src={onboard.cabin} alt={site.alts[onboard.cabin] ?? ""} fill sizes="(min-width: 1024px) 40vw, 100vw" className="object-cover" />
+          <div data-aos="fade-up" data-aos-img className="relative hidden aspect-[5/4] overflow-hidden rounded-port lg:col-span-5 lg:block lg:aspect-square">
+            {/* not on phones or tablets: the list of comforts says it there */}
+            <Image src={onboard.cabin} alt={site.alts[onboard.cabin] ?? ""} fill sizes="(min-width: 1024px) 40vw, 1px" className="object-cover" />
           </div>
         </div>
       </section>
