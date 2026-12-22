@@ -12,7 +12,6 @@ const out = { target: "_blank", rel: "noopener noreferrer" } as const;
 /** The words on the first screen, over the scroll film (app/page.tsx): the name of the house rises from behind a line */
 export function HeroWords({ site }: { site: Site }) {
   const hero = site.content["home.hero"];
-  const welcome = site.content["home.welcome"];
   const H = (hero.tag || "h1") as "h1";
   return (
     <div className="hero-words container-x flex h-full flex-col items-start justify-end pb-[calc(clamp(2.5rem,7vh,5rem)+100lvh-100svh)] text-left">
@@ -29,9 +28,10 @@ export function HeroWords({ site }: { site: Site }) {
         {hero.body}
       </Tagged>
       <p className="mt-7">
-        <Link href="/yachts" className={`${BTN} border border-white/70 px-7 py-3 text-white hover:bg-white hover:text-navy-deep`}>
-          {welcome.cta}
-        </Link>
+        {/* to the ways of booking at the foot of the page, as the "Book now" of the menu */}
+        <a href="#contact" className={`${BTN} border border-white/70 px-7 py-3 text-white hover:bg-white hover:text-navy-deep`}>
+          Book now
+        </a>
       </p>
     </div>
   );
