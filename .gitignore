@@ -43,6 +43,7 @@ next-env.d.ts
 # raw source videos (hero frames are exported to public/hero)
 /source-media/
 /public/*.mp4
+/public/hero/Video/
 
 # SEO studio
 !.env.example
