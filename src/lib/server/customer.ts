@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { createRemoteJWKSet, jwtVerify, SignJWT } from "jose";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { db } from "./db";
 import { secret } from "./jwt";
 import { ORDERS } from "@/lib/links";
@@ -152,6 +153,9 @@ export async function signInCustomer({ googleId, email, name }: { googleId: stri
 }
 
 export async function getCustomer(): Promise<Customer | null> {
+  // the token carries a time of its own, which is read against the clock: that belongs to the request, never to a
+  // page built ahead of time
+  await connection();
   const token = await read((await cookies()).get(COOKIE)?.value, CUSTOMER);
   if (!token?.sub) return null;
   return db.customer.findUnique({ where: { id: token.sub }, select: { id: true, name: true, email: true } });
