@@ -4,7 +4,7 @@ import type { AmenityRow } from "@/lib/amenities";
 import { db } from "./db";
 import { STUDIO_TAG } from "./refresh";
 import { RETRY, SITE_TAG, UNTIL_CHANGED } from "./site";
-
+log
 const ROW = { id: true, icon: true, title: true, text: true, sortOrder: true } as const;
 const ORDER = [{ sortOrder: "asc" as const }, { createdAt: "asc" as const }];
 
