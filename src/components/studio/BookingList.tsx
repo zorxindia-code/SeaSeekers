@@ -71,8 +71,8 @@ function Booking({ b, onDelete }: { b: BookingRow; onDelete?: (id: string) => vo
   const remove = async () => {
     onDelete?.(b.id);
     const r = await send("DELETE", `/api/studio/bookings/${b.id}`);
-    if (r.ok) toast.success(`Booking ${b.ref} deleted`);
-    else toast.error("Not deleted", r.error);
+    if (r.ok) toast.success(`Booking ${b.ref} taken off the list`);
+    else toast.error("Not taken off", r.error);
     router.refresh(); // the counts on the tabs, and the next booking moving up from the next page
   };
 
@@ -160,14 +160,14 @@ function Booking({ b, onDelete }: { b: BookingRow; onDelete?: (id: string) => vo
             <button
               type="button"
               className={`${ICON_BTN} ml-auto text-[#a52a2a]`}
-              aria-label={`Delete booking ${b.ref}`}
-              title="Delete"
+              aria-label={`Take booking ${b.ref} off the list`}
+              title="Take off the list"
               disabled={busy}
               onClick={async () =>
                 (await confirmAction({
-                  title: "Delete this booking?",
-                  text: `The booking ${b.ref} of ${b.name} will be deleted. This cannot be undone.`,
-                  confirm: "Yes, delete it",
+                  title: "Take this booking off the list?",
+                  text: `${b.ref} of ${b.name} leaves your list and is marked cancelled. ${b.name} keeps seeing it under My Orders — a booking someone made is not made to disappear on them.`,
+                  confirm: "Yes, take it off",
                   danger: true,
                 })) && remove()
               }

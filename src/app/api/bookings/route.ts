@@ -46,6 +46,20 @@ export const POST = openRoute(async (request) => {
   if (data.date < today || data.date > last)
     throw new ApiError(422, "Some fields need another look", { date: data.date < today ? "Choose today or a later day" : "Choose a day within a year" });
 
+  // one boat, one trip at a time: a day already taken at those hours cannot be booked again
+  const day = new Date(`${data.date}T00:00:00Z`);
+  const taken = await db.booking.findMany({
+    where: { serviceSlug: data.service, date: day, status: { not: "CANCELLED" } },
+    select: { time: true, hours: true },
+  });
+  const start = (at: string) => Number(at.slice(0, 2)) * 60 + Number(at.slice(3, 5));
+  const from = start(data.time);
+  const until = from + data.hours * 60;
+  if (taken.some((b) => from < start(b.time) + b.hours * 60 && start(b.time) < until))
+    throw new ApiError(409, "That boat is already out at that time. Please choose another day or time.", {
+      time: "Already booked — choose another time",
+    });
+
   const ip = clientIp(request);
   const since = (minutes: number) => ({ ip, createdAt: { gt: new Date(Date.now() - minutes * MINUTE) } });
   const [lately, inADay] = await Promise.all([db.booking.count({ where: since(15) }), db.booking.count({ where: since(24 * 60) })]);

@@ -75,14 +75,16 @@ export function route<P = Record<string, never>>(
   };
 }
 
-/** The same without a session: signing in */
-export const openRoute = (handler: (request: Request) => Promise<unknown>) => async (request: Request) => {
-  try {
-    return json((await handler(request)) ?? { ok: true });
-  } catch (error) {
-    return failure(error);
-  }
-};
+/** The same without a session: signing in, and the bookings someone looks after themselves */
+export const openRoute =
+  <P = Record<string, never>>(handler: (request: Request, params: P) => Promise<unknown>) =>
+  async (request: Request, ctx?: Ctx<P>) => {
+    try {
+      return json((await handler(request, ((await ctx?.params) ?? {}) as P)) ?? { ok: true });
+    } catch (error) {
+      return failure(error);
+    }
+  };
 
 const MAX_JSON = 512 * 1024;
 

@@ -1,11 +1,158 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { MenuIcon } from "@/components/Icons";
 import { company } from "@/lib/content";
 import { BTN } from "@/lib/motion";
-import { movedLink } from "@/lib/links";
+import { movedLink, ORDERS } from "@/lib/links";
+
+type Account = {
+  /** whether signing in is offered at all (the keys of Google are set) */
+  login: boolean;
+  customer: { name: string; email: string } | null;
+  /** how many bookings they have, for the count beside "My Orders" */
+  orders: number;
+};
+
+/**
+ * Who is signed in, and how many bookings they have. It is asked for once a page, and again whenever a booking is
+ * made, changed or taken away (OrderCard, BookNow) or someone signs out.
+ */
+function useAccount(): [Account, () => void] {
+  const [account, setAccount] = useState<Account>({ login: false, customer: null, orders: 0 });
+  const ask = useRef(() => {});
+  useEffect(() => {
+    let here = true;
+    ask.current = () =>
+      fetch("/api/auth/me")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((me) => {
+          if (here)
+            setAccount({ login: Boolean(me?.login), customer: me?.customer ?? null, orders: Number(me?.orders) || 0 });
+        })
+        .catch(() => {});
+    ask.current();
+    const again = () => ask.current();
+    window.addEventListener("seaseekers:orders-changed", again);
+    return () => {
+      here = false;
+      window.removeEventListener("seaseekers:orders-changed", again);
+    };
+  }, []);
+  return [account, () => ask.current()];
+}
+
+/** The count itself: a small round number, said in full to a screen reader */
+function Count({ n, className = "" }: { n: number; className?: string }) {
+  if (n <= 0) return null;
+  return (
+    <span
+      aria-label={`${n} booking${n === 1 ? "" : "s"}`}
+      className={`inline-grid min-w-5 shrink-0 place-items-center rounded-full bg-gold px-1.5 py-0.5 text-[0.6875rem] font-semibold leading-none text-navy-deep ${className}`}
+    >
+      {n > 99 ? "99+" : n}
+    </span>
+  );
+}
+
+/** Out: the cookie goes, their name and count go with it, and they land on the home page */
+const signOut = async (after: () => void, router: { push: (to: string) => void; refresh: () => void }) => {
+  await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
+  after(); // the name goes, and so does the count beside "My Orders"
+  // away from anything of theirs that is on the screen, and the pages are drawn again without them
+  router.push("/");
+  router.refresh();
+};
+
+/**
+ * Who is signed in, at the end of the bar: their name, and under it the way to their bookings and out again. Nothing
+ * is shown where signing in is not offered at all; signed out, it is the way in.
+ */
+function Account({ account, onChange }: { account: Account; onChange: () => void }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+
+  // the panel closes on a click outside it or on Escape
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", key);
+    };
+  }, [open]);
+
+  if (!account.login) return null;
+  const who = account.customer;
+  if (!who)
+    return (
+      <a
+        href={`/api/auth/google?next=${ORDERS}`}
+        className="shrink-0 rounded-xl border border-white/30 px-3 py-1.5 text-[0.9rem] transition-colors duration-300 hover:border-gold hover:text-gold-light"
+      >
+        Sign in
+      </a>
+    );
+
+  const name = who.name.trim() || who.email;
+  const first = name.split(" ")[0];
+  const initial = (name[0] || "?").toUpperCase();
+
+  const leave = async () => {
+    setBusy(true);
+    await signOut(onChange, router);
+    setBusy(false);
+    setOpen(false);
+  };
+
+  return (
+    <div ref={box} className="relative shrink-0">
+      <button
+        type="button"
+        aria-haspopup="true"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="flex items-center gap-2 rounded-xl border border-white/25 py-1.5 pl-1.5 pr-2.5 transition-colors duration-300 hover:border-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+      >
+        <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-gold text-[0.8rem] font-semibold text-navy-deep">
+          {initial}
+        </span>
+        <span className="hidden max-w-28 truncate text-[0.9rem] sm:block">{first}</span>
+        <svg aria-hidden viewBox="0 0 24 24" className={`size-4 shrink-0 transition-transform duration-300 ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+        <span className="sr-only">{`Signed in as ${name}`}</span>
+      </button>
+
+      {open && (
+        <div className="absolute right-0 top-full z-50 mt-2 w-64 rounded-2xl border border-(--rule) bg-(--card) p-2 text-(--fg) shadow-[0_20px_45px_-20px_rgb(6_34_43/0.55)]">
+          <p className="px-3 pb-2 pt-2.5">
+            <span className="block truncate font-medium leading-snug">{name}</span>
+            <span className="mt-0.5 block truncate text-[0.8125rem] leading-snug text-(--mute)">{who.email}</span>
+          </p>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={leave}
+            className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-[0.9375rem] text-rose-700 transition-colors hover:bg-rose-600/8 disabled:opacity-60"
+          >
+            <svg aria-hidden viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+            </svg>
+            {busy ? "Signing out…" : "Sign out"}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 /** Tells MotionRoot to pause / resume smooth scrolling while the menu covers the page. */
 const setScrollLocked = (locked: boolean) => {
@@ -33,7 +180,11 @@ export default function Header({
     const href = movedLink(link);
     return !home && href.startsWith("#") ? `/${href}` : href;
   };
-  const links = items.map((l) => ({ ...l, href: at(l.href) }));
+  const router = useRouter();
+  const [account, askAgain] = useAccount();
+  // their own bookings last: a page of the website, kept out of the links the admin writes because it is not one
+  const orders = account.orders;
+  const links = [...items.map((l) => ({ ...l, href: at(l.href), count: 0 })), { label: "My Orders", href: ORDERS, count: orders }];
   const [open, setOpen] = useState(false);
   // Clear over the hero and the full-screen pictures; frosted glass in the page's own tone elsewhere
   const [glass, setGlass] = useState(false);
@@ -89,7 +240,7 @@ export default function Header({
   const close = () => setOpen(false);
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50">
+    <header className="curtain-in curtain-from-top fixed inset-x-0 top-0 z-50">
       {/* Full-screen menu (phones & tablets) */}
       <div
         id="site-menu"
@@ -116,6 +267,7 @@ export default function Header({
                     <span className="display text-[clamp(1.5rem,min(7vw,5svh),2.75rem)] leading-[1.15] transition-colors group-hover:text-gold">
                       {l.label}
                     </span>
+                    <Count n={l.count} className="mt-1" />
                   </a>
                 </li>
               ))}
@@ -128,6 +280,21 @@ export default function Header({
               open ? "opacity-100" : "opacity-0"
             }`}
           >
+            {account.customer && (
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/70">
+                <span className="truncate">Signed in as {account.customer.name.trim() || account.customer.email}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    close();
+                    void signOut(askAgain, router);
+                  }}
+                  className="underline decoration-gold/60 underline-offset-4 transition-colors hover:text-gold-light"
+                >
+                  Sign out
+                </button>
+              </p>
+            )}
             <address className="space-y-1 text-sm not-italic text-white/60">
               <p>{email}</p>
               <p>{mobile} · Dubai UAE</p>
@@ -171,12 +338,14 @@ export default function Header({
             <ul className="hidden items-center gap-8 lg:flex">
               {links.map((l) => (
                 <li key={l.label}>
-                  <a href={l.href} className="relative cursor-pointer py-2 text-[0.95rem] transition-colors duration-300 hover:text-gold-light after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-gold after:transition-[scale] after:duration-500 hover:after:scale-x-100">
+                  <a href={l.href} className="relative inline-flex cursor-pointer items-center gap-2 py-2 text-[0.95rem] transition-colors duration-300 hover:text-gold-light after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-gold after:transition-[scale] after:duration-500 hover:after:scale-x-100">
                     {l.label}
+                    <Count n={l.count} />
                   </a>
                 </li>
               ))}
             </ul>
+            <Account account={account} onChange={askAgain} />
             {/* Three-line menu button → turns into an X */}
             <button
               type="button"

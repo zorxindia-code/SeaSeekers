@@ -1,5 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { bookingMessage, dayLabel, dubaiDay, HOURS, hoursLabel, likeText, MAX_GUESTS, pageNumber, STATUSES, STATUS_LABEL, time24, timeLabel } from "@/lib/booking";
+import {
+  bookingMessage,
+  canCancelOrder,
+  canChangeOrder,
+  canDeleteOrder,
+  dayLabel,
+  dubaiDay,
+  HOURS,
+  hoursLabel,
+  likeText,
+  MAX_GUESTS,
+  pageNumber,
+  STATUSES,
+  STATUS_LABEL,
+  time24,
+  timeLabel,
+} from "@/lib/booking";
 
 describe("what is typed in a search", () => {
   it("is looked for as it is, never as a wildcard", () => {
@@ -113,5 +129,28 @@ describe("bookingMessage", () => {
     expect(text).not.toContain("Message:");
     expect(text).not.toMatch(/\n{3,}/);
     expect(text.endsWith("Phone: +971 50 123 4567")).toBe(true);
+  });
+});
+
+describe("what someone may do with a booking of their own", () => {
+  it("a new booking is theirs to change, cancel or delete", () => {
+    expect(canChangeOrder("NEW")).toBe(true);
+    expect(canCancelOrder("NEW")).toBe(true);
+    expect(canDeleteOrder("NEW")).toBe(true);
+  });
+  it("a confirmed trip is cancelled, never deleted: the crew is holding the boat", () => {
+    expect(canDeleteOrder("CONFIRMED")).toBe(false);
+    expect(canCancelOrder("CONFIRMED")).toBe(true);
+    expect(canChangeOrder("CONFIRMED")).toBe(true);
+  });
+  it("once it is cancelled or over it can go, and there is nothing left to change", () => {
+    for (const status of ["CANCELLED", "DONE"] as const) {
+      expect(canDeleteOrder(status)).toBe(true);
+      expect(canCancelOrder(status)).toBe(false);
+      expect(canChangeOrder(status)).toBe(false);
+    }
+  });
+  it("every status says what can be done with it", () => {
+    for (const status of STATUSES) expect(typeof canDeleteOrder(status)).toBe("boolean");
   });
 });

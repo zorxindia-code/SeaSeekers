@@ -34,7 +34,7 @@ export const company = {
   email: "seaseakersyachts@gmail.com",
   mobile: { label: "+971 507369975", href: "tel:+971507369975" },
   phone: { label: "+971 44497276", href: "tel:+97144497276" },
-  whatsapp: "https://api.whatsapp.com/send/?phone=971529236730",
+  whatsapp: "https://api.whatsapp.com/send/?phone=971507369975",
   instagram: "https://www.instagram.com/seaseakers_yachts/",
   youtube: "https://youtube.com/shorts/SMyJu4zUGAA?feature=share",
   trustpilot: "https://www.trustpilot.com/review/seaseakersyachts.com",
@@ -79,7 +79,7 @@ export const about = {
     "Our dedicated crew members ensure impeccable service, and we take you to stunning destinations in the Arabian Gulf, all while committing to sustainable yachting practices.",
     "Discover the epitome of luxury and embark on a voyage of a lifetime with Sea Seakers Yachts and Boat Rental. With a meticulously maintained fleet of elegant yachts, Sea Seakers is the best place for a yacht for rent in Dubai.",
   ],
-  portrait: { src: photo("y48-4"), alt: "Sea Seakers cushions at the helm, off Dubai" },
+  portrait: { src: photo("cabin-bed"), alt: "The forward cabin, its double bed made up in deep orange" },
   inset: { src: photo("y48-1"), alt: "The sundeck of the 48 ft yacht off Dubai Marina" },
 };
 
@@ -167,8 +167,8 @@ export const why = {
 };
 
 export const onBoardPhotos = [
-  { src: photo("about-5"), alt: "The salon, with its long leather sofa" },
-  { src: photo("about-2"), alt: "A cabin with a made-up double bed" },
+  { src: photo("cabin-bed"), alt: "The forward cabin, its double bed made up in deep orange" },
+  { src: photo("cabin-bed"), alt: "The forward cabin, its double bed made up in deep orange" },
 ];
 
 export const comforts = [

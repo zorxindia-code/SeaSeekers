@@ -6,7 +6,7 @@ import sharp from "sharp";
 const SRC = "source-media/seaseakersyachts";
 const OUT = "public/site";
 const USED =
-  /^(cta-yacht|about-(aerial|[125])|why|tour-.+|y48-(main|1|3|4|5|11|12)|y31-(main|1|2|3|4)|guest-.+|icon-(?!why).+)$/;
+  /^(cta-yacht|about-(aerial|[125])|cabin-bed|why|tour-.+|y48-(main|1|3|4|5|11|12)|y31-(main|1|2|3|4)|guest-.+|icon-(?!why).+)$/;
 
 mkdirSync(OUT, { recursive: true });
 let total = 0;

@@ -1380,3 +1380,75 @@ html:has([data-studio]) .ss-title {
     animation: none;
   }
 }
+/* The same light over an empty picture frame until the picture itself is there (components/CloudinaryImage). It fills
+   the frame, which is positioned, and the picture is drawn over it as soon as it arrives. */
+.shimmer-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+/* A list that scrolls inside a dropdown (the services of a trip): a narrower scrollbar than the page's 8px, so it
+   does not take the eye in a small box. Chrome, Edge and Safari take the ::-webkit- rules; Firefox the thin width. */
+.scroll-thin::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.scroll-thin::-webkit-scrollbar-thumb {
+  background: rgb(128 142 154 / 0.55);
+  border: 0;
+  border-radius: 999px;
+}
+.scroll-thin::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(128 142 154 / 0.85);
+}
+@supports (-moz-appearance: none) {
+  .scroll-thin {
+    scrollbar-width: thin;
+  }
+}
+
+/* ── the curtain over the hero ───────────────────────────────────────────────
+   While the ship's wheel turns on the dark, the website's own frame is not there: only the emblem. `data-curtain` is
+   put on the page before anything is drawn (app/page.tsx) and taken off by ScrollFilm as the curtain parts, and what
+   carries these classes comes in with it — the bar from above, the buttons from the right edge. Without scripts, or
+   with reduced motion, the attribute is never set and nothing is hidden. */
+.curtain-in {
+  transition:
+    opacity 900ms cubic-bezier(0.16, 1, 0.3, 1),
+    translate 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+[data-curtain] .curtain-in {
+  opacity: 0;
+  pointer-events: none;
+}
+[data-curtain] .curtain-from-top {
+  translate: 0 -115%;
+}
+[data-curtain] .curtain-from-right {
+  translate: 4.5rem 0;
+}
+/* the chat's typing dots */
+@keyframes ss-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.3;
+    translate: 0 0;
+    scale: 0.75;
+  }
+  30% {
+    opacity: 1;
+    translate: 0 -5px;
+    scale: 1.15;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-curtain] .curtain-in {
+    opacity: 1;
+    translate: none;
+    pointer-events: auto;
+    transition: none;
+  }
+}

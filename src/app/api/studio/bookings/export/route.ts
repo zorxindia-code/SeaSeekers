@@ -17,7 +17,7 @@ export async function GET() {
     const e = new ApiError(user ? 403 : 401, user ? "Only an admin can do this" : "Please sign in again");
     return Response.json({ error: e.message }, { status: e.status, headers: { "Cache-Control": "no-store" } });
   }
-  const rows = await db.booking.findMany({ orderBy: { createdAt: "desc" } });
+  const rows = await db.booking.findMany({ where: { hiddenAt: null }, orderBy: { createdAt: "desc" } });
   const head = ["Number", "Received", "Status", "Service", "Yacht", "Name", "Email", "Phone", "Date", "Time", "Hours", "Guests", "Message", "Note"];
   const lines = rows.map((b) =>
     [b.ref, b.createdAt.toISOString(), b.status, b.serviceTitle, b.yacht, b.name, b.email, b.phone, b.date.toISOString().slice(0, 10), b.time, b.hours, b.guests, b.message, b.note]

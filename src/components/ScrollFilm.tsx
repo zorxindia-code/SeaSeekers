@@ -77,8 +77,12 @@ export default function ScrollFilm({ frames, pace: givenPace, src, captions: giv
     if (!el) return;
     const panels = el.querySelectorAll(".sf-curtain");
     const wheel = el.querySelector(".sf-wheel");
+    // while this mark is on the page (app/page.tsx), the bar and the buttons at the edge are not there: the wheel on
+    // the dark is all there is. Taking it off brings them in.
+    const show = () => document.querySelector("[data-curtain]")?.removeAttribute("data-curtain");
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       gsap.set([panels, wheel?.parentElement], { autoAlpha: 0 });
+      show();
       opened.current.resolve();
       return;
     }
@@ -98,7 +102,10 @@ export default function ScrollFilm({ frames, pace: givenPace, src, captions: giv
         tl = gsap
           .timeline()
           .to(wheel, { autoAlpha: 0, scale: 0.8, duration: 0.4, ease: "power2.in" })
-          .add(() => opened.current.resolve())
+          .add(() => {
+            opened.current.resolve();
+            show(); // the bar comes down and the buttons come in while the panels part
+          })
           .to(panels, { yPercent: (i: number) => (i ? 100 : -100), duration: 1.3, ease: "expo.inOut" }, "-=0.1")
           .set([panels, wheel?.parentElement], { autoAlpha: 0 })
           .add(() => spin.kill());
@@ -107,6 +114,7 @@ export default function ScrollFilm({ frames, pace: givenPace, src, captions: giv
       gone = true;
       spin.kill();
       tl?.kill();
+      show(); // left before it opened: nothing of the website stays hidden on the page gone to
     };
   }, []);
 

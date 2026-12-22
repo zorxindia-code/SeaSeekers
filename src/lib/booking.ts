@@ -13,6 +13,16 @@ export const STATUSES = ["NEW", "CONFIRMED", "DONE", "CANCELLED"] as const;
 export type BookingStatus = (typeof STATUSES)[number];
 export const STATUS_LABEL: Record<BookingStatus, string> = { NEW: "New", CONFIRMED: "Confirmed", DONE: "Done", CANCELLED: "Cancelled" };
 
+/**
+ * What someone may do with a booking of their own, on /orders.
+ *
+ * A trip our crew has confirmed is not deleted: the boat and the crew are held for it, and a booking that disappeared
+ * would leave nobody knowing. It is cancelled first, which tells the crew; once it is cancelled (or over) it can go.
+ */
+export const canChangeOrder = (status: BookingStatus) => status === "NEW" || status === "CONFIRMED";
+export const canCancelOrder = (status: BookingStatus) => status === "NEW" || status === "CONFIRMED";
+export const canDeleteOrder = (status: BookingStatus) => status !== "CONFIRMED";
+
 export const MAX_GUESTS = 50;
 /** Hours on the water; 24 is the whole day */
 export const HOURS = [1, 2, 3, 4, 5, 6, 8, 10, 24] as const;

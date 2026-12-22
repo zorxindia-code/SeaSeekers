@@ -53,6 +53,8 @@ const nextConfig: NextConfig = {
   env: { CLOUDINARY_CLOUD: cloud },
   images: {
     formats: ["image/webp"],
+    // 75 is the default Next.js uses everywhere; 100 is for the service pictures, which are to go out untouched
+    qualities: [75, 100],
     // nothing else goes through the image optimiser: no other sites or accounts, no API routes, no query strings
     localPatterns: [
       { pathname: "/site/**", search: "" },

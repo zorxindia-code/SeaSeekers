@@ -5,7 +5,7 @@ const googleLogin = vi.fn();
 const getCustomer = vi.fn();
 const create = vi.fn();
 vi.mock("@/lib/server/customer", () => ({ googleLogin: () => googleLogin(), getCustomer: () => getCustomer() }));
-vi.mock("@/lib/server/db", () => ({ db: { booking: { count: async () => 0, create: (a: unknown) => create(a) } } }));
+vi.mock("@/lib/server/db", () => ({ db: { booking: { count: async () => 0, findMany: async () => [], create: (a: unknown) => create(a) } } }));
 vi.mock("@/lib/server/session", () => ({ getRequestUser: vi.fn() }));
 vi.mock("@/lib/server/refresh", () => ({ refreshBookings: vi.fn(), refreshStudio: vi.fn() }));
 vi.mock("@/lib/server/site", () => ({ publishedSite: async () => ({ content: { business: { name: "Sea Seakers" } } }) }));

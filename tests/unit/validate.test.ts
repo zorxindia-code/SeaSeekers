@@ -6,6 +6,7 @@ import {
   captainSchema,
   boatSchema,
   bookingPatchSchema,
+  orderPatchSchema,
   bookingSchema,
   issuesOf,
   loginSchema,
@@ -286,5 +287,29 @@ describe("hour packages of a yacht", () => {
     const { packages: _, ...old } = { ...first, packages: [] };
     const r = sectionSchema(section).safeParse({ ...defaults["services.items"], items: [old] });
     expect((r.data as { items: { packages: unknown }[] }).items[0].packages).toEqual([]);
+  });
+});
+
+describe("a booking someone changes themselves (orderPatchSchema)", () => {
+  const good = { date: "2027-01-10", time: "16:00", hours: 2, guests: 4, message: "Bring a cake" };
+  const errors = (data: unknown) => {
+    const r = orderPatchSchema.safeParse(data);
+    return r.success ? {} : issuesOf(r.error);
+  };
+
+  it("takes the day, the time, how long and how many", () => {
+    expect(orderPatchSchema.parse(good)).toEqual(good);
+    expect(orderPatchSchema.parse({ ...good, message: undefined })).toMatchObject({ message: "" });
+  });
+  it("refuses a time, a length or a number of guests we do not offer", () => {
+    expect(errors({ ...good, time: "25:00" })).toHaveProperty("time");
+    expect(errors({ ...good, hours: 7 })).toHaveProperty("hours");
+    expect(errors({ ...good, guests: 0 })).toHaveProperty("guests");
+    expect(errors({ ...good, date: "10-01-2027" })).toHaveProperty("date");
+  });
+  it("leaves the yacht, the name and what it costs out: those are not theirs to change", () => {
+    expect(errors({ ...good, yacht: "Another one" })).not.toEqual({});
+    expect(errors({ ...good, status: "CONFIRMED" })).not.toEqual({});
+    expect(errors({ ...good, name: "Someone else" })).not.toEqual({});
   });
 });

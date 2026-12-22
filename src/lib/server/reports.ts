@@ -32,8 +32,8 @@ export async function bookingReport() {
   const year = monthKey.format(new Date()).slice(0, 4);
 
   const [recent, byService] = await Promise.all([
-    db.booking.findMany({ where: { createdAt: { gte: since } }, select: { createdAt: true, status: true } }),
-    db.booking.groupBy({ by: ["serviceTitle", "status"], _count: { _all: true }, _sum: { guests: true } }),
+    db.booking.findMany({ where: { hiddenAt: null, createdAt: { gte: since } }, select: { createdAt: true, status: true } }),
+    db.booking.groupBy({ by: ["serviceTitle", "status"], where: { hiddenAt: null }, _count: { _all: true }, _sum: { guests: true } }),
   ]);
 
   // received and confirmed (or done) in each of the last 12 months

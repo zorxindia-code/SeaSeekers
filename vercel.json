@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "installCommand": "npm ci",
+  "buildCommand": "npm run vercel-build",
+  "regions": ["iad1"],
+  "functions": {
+    "src/app/api/studio/media/route.ts": {
+      "maxDuration": 60
+    },
+    "src/app/api/studio/publish/route.ts": {
+      "maxDuration": 60
+    },
+    "src/app/api/studio/bookings/export/route.ts": {
+      "maxDuration": 30
+    },
+    "src/app/api/bookings/route.ts": {
+      "maxDuration": 30
+    }
+  }
+}

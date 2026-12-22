@@ -214,6 +214,12 @@ export const categorySchema = z.strictObject({
   title: oneLine(60),
   slug,
   photo: imagePath(),
+  // AED it adds to a trip when a visitor picks it; "" when it is free with the trip
+  price: z
+    .string()
+    .trim()
+    .regex(/^\d{0,8}$/, "Whole numbers only")
+    .default(""),
   about: plain(3000, true).default(""),
 });
 export const categoryPatchSchema = categorySchema
@@ -254,6 +260,18 @@ export const bookingSchema = z.strictObject({
   website: z.string().max(200).default(""),
 });
 
+/**
+ * What someone may change about a booking of their own, on /orders. The yacht, the service and the name on it are not
+ * here: those make another booking, not a change to this one.
+ */
+export const orderPatchSchema = z.strictObject({
+  date: z.iso.date("Choose a day"),
+  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Choose a time"),
+  hours: z.number().refine((h) => (HOURS as readonly number[]).includes(h), "Choose from the list"),
+  guests: z.number("How many guests?").int("A whole number").min(1, "At least 1").max(MAX_GUESTS, `At most ${MAX_GUESTS}. For more, write to us on WhatsApp.`),
+  message: plain(1000, true).default(""),
+});
+
 export const bookingPatchSchema = z
   .strictObject({ status: z.enum(STATUSES), note: oneLine(1000, true) })
   .partial()
@@ -262,3 +280,4 @@ export const bookingPatchSchema = z
 /** { "items.2.title": "This is required" } — the first problem of each field */
 export const issuesOf = (error: z.ZodError) =>
   Object.fromEntries(error.issues.map((i) => [i.path.join("."), i.message]).reverse()) as Record<string, string>;
+

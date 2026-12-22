@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import CloudinaryImage from "@/components/CloudinaryImage";
 import { CardArrow } from "@/components/Icons";
 import JsonLd from "@/components/JsonLd";
 import PageTransition from "@/components/PageTransition";
@@ -82,7 +82,7 @@ export default async function ServicePage({ params }: Props) {
                 <div className={c.photo ? "lg:col-span-6" : "lg:col-span-8"}>
                   <h1 className="display t-section">{inDubai(c.title)}</h1>
                   <h2 data-aos="fade-up" className="mt-6 border-t border-(--rule) pt-6 text-[1rem] md:text-[1.125rem] font-medium text-(--accent)">
-                    About {c.title}
+                    About
                   </h2>
                   <div data-aos="fade-up" className="mt-3 space-y-4 t-lead text-(--mute)">
                     {paragraphs(c.about).map((p, i) => (
@@ -100,13 +100,14 @@ export default async function ServicePage({ params }: Props) {
                 </div>
                 {c.photo && (
                   <div data-aos="fade-up" data-aos-img className="relative aspect-[4/3] overflow-hidden rounded-port max-lg:order-first lg:col-span-6">
-                    <Image
+                    <CloudinaryImage
                       src={c.photo}
                       alt={site.alts[c.photo] || c.title}
                       fill
                       preload
                       fetchPriority="high"
                       sizes="(min-width: 1024px) 48vw, 100vw"
+                      quality={100}
                       className="object-cover"
                     />
                   </div>
@@ -136,11 +137,12 @@ export default async function ServicePage({ params }: Props) {
                         data-cursor="View"
                         className="group card-focus relative block aspect-[4/3] overflow-hidden rounded-port text-white"
                       >
-                        <Image
+                        <CloudinaryImage
                           src={o.photo}
                           alt={site.alts[o.photo] || o.title}
                           fill
                           sizes="(min-width: 1024px) 24vw, (min-width: 640px) 50vw, 72vw"
+                          quality={100}
                           className="card-img object-cover"
                         />
                         <span className="card-shade absolute inset-0" />

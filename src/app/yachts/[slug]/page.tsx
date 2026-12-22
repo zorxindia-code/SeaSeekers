@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { BoatChoiceProvider, BoatChooser, ChosenBookNow, ChosenGallery } from "@/components/BoatChoice";
+import { BoatChoiceProvider, BoatChooser, ChosenGallery } from "@/components/BoatChoice";
 import { fleetPhotos } from "@/lib/fleet";
 import { Check } from "@/components/Icons";
 import JsonLd from "@/components/JsonLd";
@@ -8,26 +8,25 @@ import PageTransition from "@/components/PageTransition";
 import SiteHeader from "@/components/SiteHeader";
 import SmoothScroll from "@/components/SmoothScroll";
 import { Footer } from "@/components/sections/Charter";
-import { book, whatsapp } from "@/lib/links";
-import { LINK } from "@/lib/motion";
+import { book } from "@/lib/links";
+/** the trip lengths offered when a yacht has no hour packages of its own; all of them are in HOURS */
+const LENGTHS = [1, 2, 3, 4, 6, 24];
 import { breadcrumbLd, pageMetadata, serviceLd } from "@/lib/server/seo";
 import { getSite, publishedSite } from "@/lib/server/site";
-import ServiceAmenities from "@/components/sections/ServiceAmenities";
-import YachtPackages from "@/components/sections/YachtPackages";
-import { packagesOf } from "@/lib/categories";
+import YachtTabs from "@/components/sections/YachtTabs";
+import TripPlanner from "@/components/TripPlanner";
+import { packagesOf, serviceOptions } from "@/lib/categories";
 import { publishedCategories } from "@/lib/server/categories";
-import ServiceDetails, { ServiceFacts, ServiceSafety } from "@/components/sections/ServiceDetails";
+import { ServiceFacts } from "@/components/sections/ServiceDetails";
 import { amenitiesOf } from "@/lib/server/amenities";
 import { captainName } from "@/lib/server/captains";
 import { availableBoats } from "@/lib/server/boats";
 import OfferPrice from "@/components/OfferPrice";
 import { fitDescription, inDubai } from "@/lib/studio/seo";
-import { getService, servicesOf, yachtsFor } from "@/lib/services";
+import { getService, priceOf, servicesOf, yachtsFor } from "@/lib/services";
 
 // Waits for the service instead of streaming it in, so an unknown address answers with a real 404
 export const instant = false;
-
-const out = { target: "_blank", rel: "noopener noreferrer" } as const;
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -48,19 +47,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       image: service.photos[0],
     },
     `/yachts/${service.slug}`,
-  );
-}
-
-function Checks({ items, className }: { items: string[]; className: string }) {
-  return (
-    <ul className={className}>
-      {items.map((p) => (
-        <li key={p} className="flex gap-3 leading-snug">
-          <Check className="mt-0.5 size-4 shrink-0 text-(--accent)" />
-          {p}
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -101,40 +87,49 @@ export default async function ServicePage({ params }: Props) {
           <section data-tone="foam" className="pb-14 pt-28 md:pb-20 md:pt-36">
             <BoatChoiceProvider boats={boats}>
             <div className="container-x grid gap-x-12 gap-y-10 lg:grid-cols-12">
-              {/* the photos stay in view beside the details as they scroll, so no empty space opens under them */}
-              <div className="lg:sticky lg:top-28 lg:col-span-7 lg:self-start">
+              {/* the photos, and under them what the yacht is like, one part at a time */}
+              <div className="lg:col-span-7">
                 {/* the photos of the boat chosen on the right; without boats, of the service */}
                 <ChosenGallery aos="fade-up" morph={`service-${service.slug}`} first name={service.title} photos={photos} alts={alts} />
                 {/* the boats to choose from, right under their photos */}
                 <BoatChooser />
+                <YachtTabs title={service.title} about={service.body} amenities={amenities} safety={service.safety ?? []} />
               </div>
-              {/* room on the right for the chat buttons fixed at the edge of the window */}
+              {/* both columns scroll together: nothing is pinned, so the page moves as one. Room on the right for
+                  the chat buttons fixed at the edge of the window */}
               <div className="lg:col-span-5 lg:pr-6">
                 <h1 className="display t-section">{service.title}</h1>
                 <OfferPrice service={service} />
                 <ServiceFacts service={service} captain={captain} />
-                <h2 data-aos="fade-up" className="mt-5 font-serif text-[1.35rem]">About {service.title}</h2>
-                <div data-aos="fade-up" className="mt-2 space-y-3 t-lead text-(--mute)">
-                  {service.body.map((p, i) => (
-                    <p key={i}>{p}</p>
-                  ))}
-                </div>
-                <Checks items={service.points} className="mt-5 space-y-2 border-t border-(--rule) pt-5" />
-                {/* everything in the first screen: what is on board, the boats to choose from, and booking */}
-                <ServiceAmenities amenities={amenities} />
-                <YachtPackages packages={packages} />
-                <ServiceSafety service={service} />
-                <div className="mt-7 flex flex-wrap items-center gap-x-8 gap-y-4">
-                  <ChosenBookNow service={{ slug: service.slug, title: service.title }} yachts={yachts} packages={packages} chat={book(business, service.title)} />
-                  <a href={whatsapp(business)} {...out} className={LINK}>
-                    Ask on WhatsApp
-                  </a>
-                </div>
+                {/* the trip: how long, what is added to it, what it comes to, and booking */}
+                <TripPlanner
+                  service={{ slug: service.slug, title: service.title }}
+                  yachts={yachts}
+                  chat={book(business, service.title)}
+                  packages={packages}
+                  price={priceOf(service)?.value ?? 0}
+                  priceUnit={service.priceUnit}
+                  lengths={LENGTHS}
+                  services={serviceOptions(categories)}
+                />
+                {/* what comes with the trip, in the room the booking card leaves */}
+                {service.points.length > 0 && (
+                  <div className="mt-6 rounded-2xl border border-(--rule) bg-(--card) p-5">
+                    <p className="kicker text-(--accent)">What comes with the trip</p>
+                    <ul className="mt-3.5 grid gap-2.5">
+                      {service.points.map((p, i) => (
+                        <li key={`${p}-${i}`} className="flex gap-3 text-[0.9375rem] leading-snug">
+                          <Check className="mt-0.5 size-4 shrink-0 text-(--accent)" />
+                          {p}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
             </div>
             </BoatChoiceProvider>
           </section>
-          <ServiceDetails service={service} />
         </div>
       </main>
 </PageTransition>

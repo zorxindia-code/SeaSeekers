@@ -123,6 +123,9 @@ model Booking {
   status       BookingStatus @default(NEW)
   /// for the crew only
   note         String        @default("") @db.VarChar(1000)
+  /// when the crew took it off their own list. The customer keeps seeing it on /orders: a booking they made is not
+  /// made to disappear on them. Only they themselves can delete it for good.
+  hiddenAt     DateTime?
   ip           String        @db.VarChar(64)
   /// who signed in with Google to book; null: booked without signing in
   customerId   String?       @db.Char(36)
@@ -208,6 +211,8 @@ model Category {
   slug      String    @unique @db.VarChar(80)
   title     String    @db.VarChar(60)
   photo     String    @default("") @db.VarChar(191)
+  /// AED it adds to a trip when a visitor picks it; "": free with the trip
+  price     String    @default("") @db.VarChar(12)
   /// what its page says, one paragraph per line
   about     String    @default("") @db.VarChar(3000)
   sortOrder Int       @default(0)

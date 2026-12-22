@@ -16,7 +16,7 @@ import { CARD, GOLD, Icon, ICON_BTN, INPUT, LABEL, LINE, Modal, NAVY, Note } fro
 // - CategoryPicker: the dropdown in the form of a yacht
 // - CategoryForm: the window to add or change one
 
-type Draft = { id?: string; title: string; slug: string; photo: string; about: string };
+type Draft = { id?: string; title: string; slug: string; photo: string; price: string; about: string };
 type Errors = Record<string, string>;
 
 const hint = (error: string | undefined, text: string) => (
@@ -27,8 +27,8 @@ const hint = (error: string | undefined, text: string) => (
 
 export function CategoryForm({ initial, onSaved, onClose }: { initial?: CategoryRow; onSaved: (row: CategoryRow) => void; onClose: () => void }) {
   const start: Draft = initial
-    ? { id: initial.id, title: initial.title, slug: initial.slug, photo: initial.photo, about: initial.about }
-    : { title: "", slug: "", photo: "", about: "" };
+    ? { id: initial.id, title: initial.title, slug: initial.slug, photo: initial.photo, price: initial.price, about: initial.about }
+    : { title: "", slug: "", photo: "", price: "", about: "" };
   const [draft, setDraft] = useState(start);
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
@@ -78,6 +78,19 @@ export function CategoryForm({ initial, onSaved, onClose }: { initial?: Category
           <ImageField value={draft.photo} onChange={(photo) => setDraft((d) => ({ ...d, photo }))} invalid={!!errors.photo} />
           {hint(errors.photo, "On the home page and at the top of its page.")}
         </div>
+        <label className="block">
+          <span className={`${LABEL} mb-1.5 block`}>Price (AED)</span>
+          <input
+            value={draft.price}
+            onChange={(e) => setDraft((d) => ({ ...d, price: e.target.value.replace(/[^0-9]/g, "") }))}
+            inputMode="numeric"
+            maxLength={8}
+            placeholder="Like 500"
+            aria-invalid={!!errors.price}
+            className={INPUT}
+          />
+          {hint(errors.price, "What it adds to a trip when a guest picks it while booking. Empty: free with the trip.")}
+        </label>
         <label className="block">
           <span className={`${LABEL} mb-1.5 block`}>About</span>
           <textarea

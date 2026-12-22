@@ -8,7 +8,7 @@ import { RETRY, SITE_TAG, UNTIL_CHANGED } from "./site";
 
 // Services as the website shows them (table Category). See src/lib/categories.ts.
 
-export const CATEGORY_ROW = { id: true, slug: true, title: true, photo: true, about: true, sortOrder: true } as const;
+export const CATEGORY_ROW = { id: true, slug: true, title: true, photo: true, price: true, about: true, sortOrder: true } as const;
 const ORDER = [{ sortOrder: "asc" as const }, { createdAt: "asc" as const }];
 
 /** Every service, for the admin panel */

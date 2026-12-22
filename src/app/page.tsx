@@ -23,7 +23,14 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Home() {
   const site = await getSite();
   return (
-    <>
+    // Behind the curtain of the hero (globals.css): while the ship's wheel turns, only the emblem is there — the bar
+    // and the buttons at the edge wait. The mark is part of the page, so it is already there when the page is drawn;
+    // ScrollFilm takes it off as the curtain parts. It holds no layout of its own (contents).
+    <div data-curtain="up" className="contents">
+      {/* without scripts the curtain never opens, so nothing of the website may be kept behind it */}
+      <noscript>
+        <style>{`[data-curtain] .curtain-in{opacity:1;translate:none;pointer-events:auto}`}</style>
+      </noscript>
       <JsonLd data={[businessLd(site), websiteLd(site), faqLd(site)]} />
       <SiteHeader site={site} />
       <PageTransition>
@@ -51,6 +58,6 @@ export default async function Home() {
       <Footer site={site} />
       {/* Last: its effect runs after the page has hydrated and the sections exist */}
       <MotionRoot />
-    </>
+    </div>
   );
 }

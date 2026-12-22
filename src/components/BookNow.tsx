@@ -6,7 +6,8 @@ import { dubaiDay, HOURS, hoursLabel, MAX_GUESTS, time24 } from "@/lib/booking";
 import { BTN_GOLD, LINK } from "@/lib/motion";
 import { toast } from "@/lib/notify";
 import CountryCode from "./CountryCode";
-import type { Package } from "@/lib/categories";
+import ServicePicker, { TripTotal } from "@/components/ServicePicker";
+import { servicesFor, tripCost, type Package, type PackageService } from "@/lib/categories";
 
 type Props = {
   service: { slug: string; title: string };
@@ -16,6 +17,15 @@ type Props = {
   packages?: Package[];
   /** the trip length to open with (chosen on the page) */
   hours?: number;
+  /** every service, offered when the yacht has no packages at all */
+  services?: PackageService[];
+  /** the lengths to offer when the yacht has no packages */
+  lengths?: number[];
+  /** the services already added on the page, by address */
+  picked?: string[];
+  /** the price of the yacht and what it is for, to work out what the trip comes to */
+  price?: number;
+  priceUnit?: string;
   /** the plain WhatsApp chat: without JavaScript, and when the booking cannot be kept */
   chat: string;
   /** the yacht already chosen in the form: "Book this boat" */
@@ -31,11 +41,17 @@ const param = (name: string) => new URLSearchParams(window.location.search).get(
 
 /** “Book now”: opens the booking form. What is sent is kept for the studio, and goes on as a WhatsApp chat. */
 export default function BookNow({ className = BTN_GOLD, children = "Book now", ...props }: Props) {
+/** The chat is open and planning the trip itself: it books it there, so this form stays out of the way */
+const chatIsOn = () => {
+  const chat = document.getElementById("ss-chat");
+  return Boolean(chat && !chat.hasAttribute("inert"));
+};
+
   const [opened, setOpen] = useState<boolean | null>(null);
   // back from signing in with Google: the form opens again by itself (?book=1)
   const asked = useSyncExternalStore(
     noChanges,
-    () => param("book") === "1",
+    () => param("book") === "1" && !chatIsOn(),
     () => false,
   );
   const open = opened ?? asked;
@@ -58,6 +74,7 @@ export default function BookNow({ className = BTN_GOLD, children = "Book now", .
         onClick={(e) => {
           if (e.ctrlKey || e.metaKey || e.shiftKey) return;
           e.preventDefault();
+          if (chatIsOn()) return document.getElementById("ss-chat")?.focus();
           setOpen(true);
         }}
       >
@@ -149,10 +166,28 @@ function SignIn({ chat, href, failed }: { chat: string; href: string; failed: bo
   );
 }
 
-function BookingDialog({ service, yachts, packages = [], hours: asked, chat, chosen, boat, onClose }: Props & { onClose: () => void }) {
-  const lengths: number[] = packages.length ? packages.map((p) => p.hours) : [...HOURS];
+function BookingDialog({
+  service,
+  yachts,
+  packages = [],
+  hours: asked,
+  lengths: offered,
+  picked: already = [],
+  price = 0,
+  priceUnit = "hour",
+  chat,
+  chosen,
+  boat,
+  onClose,
+}: Props & { onClose: () => void }) {
+  const lengths: number[] = packages.length ? packages.map((p) => p.hours) : (offered?.length ? offered : [...HOURS]);
   const [hours, setHours] = useState(() => (asked && lengths.includes(asked) ? asked : lengths.includes(2) ? 2 : lengths[0]));
-  const pack = packages.find((p) => p.hours === hours);
+  // the services the chosen length offers, and which of them are wanted: what was picked on the page, to start with
+  const [picked, setPicked] = useState<Record<string, boolean>>(() => Object.fromEntries(already.map((slug) => [slug, true])));
+  const services = servicesFor(packages, hours);
+  const added = services.filter((s) => picked[s.slug]);
+  const trip = tripCost(price, priceUnit, hours);
+  const total = trip + added.reduce((sum, s) => sum + s.price, 0);
   const ref = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
@@ -204,6 +239,12 @@ function BookingDialog({ service, yachts, packages = [], hours: asked, chat, cho
     const number = phoneNumber.trim();
     data.phone = number.startsWith("+") ? number : `${phoneCode} ${number.replace(/^0+/, "")}`;
     data.time = time24(Number(timeHour), Number(timeMinute), timeHalf === "AM" ? "AM" : "PM");
+    // what was added to the trip on the page goes with the booking: the crew sees it on WhatsApp and in the panel
+    if (added.length || total > 0) {
+      const names = added.map((s) => (s.price ? `${s.title} (AED ${s.price.toLocaleString("en-AE")})` : s.title)).join(", ");
+      const lines = [names && `Services: ${names}`, total > 0 && `Total: AED ${total.toLocaleString("en-AE")}`].filter(Boolean);
+      data.message = [data.message?.trim(), ...lines].filter(Boolean).join("\n").slice(0, 1000);
+    }
     setBusy(true);
     setError("");
     setErrors({});
@@ -222,6 +263,8 @@ function BookingDialog({ service, yachts, packages = [], hours: asked, chat, cho
           tab.location.href = json.whatsapp;
         } else tab?.close();
         setDone(json);
+        // the count beside "My Orders" in the menu counts this one too
+        window.dispatchEvent(new CustomEvent("seaseekers:orders-changed"));
         toast.success("Booking received", `Your booking number is ${json.ref}.`);
         return;
       }
@@ -380,10 +423,27 @@ function BookingDialog({ service, yachts, packages = [], hours: asked, chat, cho
                     ))}
                   </select>
                 </Field>
-                {pack && pack.services.length > 0 && (
-                  <p aria-live="polite" className="text-[0.875rem] leading-snug text-(--mute) sm:col-span-2">
-                    <span className="font-medium text-(--fg)">{hoursLabel(pack.hours)}</span> includes {pack.services.map((s) => s.title).join(", ")}
-                  </p>
+                {/* what that length offers, chosen here: the list changes with the duration above */}
+                {services.length > 0 && (
+                  <Field label={`Services for ${hoursLabel(hours).toLowerCase()}`} name="services" errors={errors} optional group wide>
+                    <ServicePicker
+                      key={hours}
+                      services={services}
+                      picked={picked}
+                      onToggle={(slug, on) => setPicked((p) => ({ ...p, [slug]: on }))}
+                      inline
+                    />
+                  </Field>
+                )}
+                {(trip > 0 || added.length > 0) && (
+                  <div className="rounded-xl border border-(--rule) bg-(--card) px-4 py-3 sm:col-span-2">
+                    <TripTotal
+                      trip={trip}
+                      tripLabel={priceUnit === "hour" ? `${hoursLabel(hours)} × AED ${price.toLocaleString("en-AE")}` : hoursLabel(hours)}
+                      chosen={added}
+                      total={total}
+                    />
+                  </div>
                 )}
                 <Field label="Guests" name="guests" errors={errors}>
                   <input {...field("guests")} type="number" inputMode="numeric" min={1} max={MAX_GUESTS} step={1} defaultValue={4} required />

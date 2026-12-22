@@ -2,6 +2,9 @@ import type { Sections } from "@/lib/studio/defaults";
 
 type Business = Sections["business"];
 
+/** Where someone sees the bookings they have made. Used by the menu and by the sign-in, which may lead back here. */
+export const ORDERS = "/orders";
+
 export const whatsapp = (b: Business) => `https://api.whatsapp.com/send/?phone=${b.whatsapp}`;
 
 /** Prefilled WhatsApp chat, used by every "Book now" */

@@ -6,7 +6,7 @@ import BookNow from "@/components/BookNow";
 import Gallery from "@/components/Gallery";
 import type { PublicBoat } from "@/lib/boats";
 import type { Aos } from "@/lib/motion";
-import type { Package } from "@/lib/categories";
+import type { Package, PackageService } from "@/lib/categories";
 
 // The page of a service with boats: the visitor chooses a boat, the gallery shows its photos, and "Book now" opens
 // with it already chosen. Without boats, everything is as it was: the photos of the service, the yachts to choose from.
@@ -184,7 +184,21 @@ export function BoatChooser() {
 }
 
 /** "Book now" with the chosen boat and trip length already chosen in the form */
-export function ChosenBookNow(props: { service: { slug: string; title: string }; yachts: string[]; packages?: Package[]; chat: string }) {
+export function ChosenBookNow(props: {
+  service: { slug: string; title: string };
+  yachts: string[];
+  packages?: Package[];
+  chat: string;
+  /** every service, offered when the yacht has no packages at all */
+  services?: PackageService[];
+  /** the lengths to offer when the yacht has no packages */
+  lengths?: number[];
+  /** the services already added on the page, by address */
+  picked?: string[];
+  /** the price of the yacht and what it is for, to work out what the trip comes to */
+  price?: number;
+  priceUnit?: string;
+}) {
   const { chosen, hours } = use(Context);
   // nothing chosen yet: the length the packages show first
   return <BookNow {...props} chosen={chosen?.name} boat={chosen?.id} hours={hours ?? props.packages?.[0]?.hours} />;

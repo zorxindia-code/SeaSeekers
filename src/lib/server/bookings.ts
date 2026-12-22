@@ -46,10 +46,13 @@ const row = (b: Omit<Prisma.BookingModel, "customerId">): BookingRow => ({
   chat: international(b.phone),
 });
 
+/** What the crew has taken off their list is left out of their own pages, and kept for the customer */
+const onTheList = { hiddenAt: null } as const;
+
 export async function countBookings() {
   "use cache";
   untilBooked();
-  const groups = await db.booking.groupBy({ by: ["status"], _count: { _all: true } });
+  const groups = await db.booking.groupBy({ by: ["status"], where: onTheList, _count: { _all: true } });
   const counts = Object.fromEntries(STATUSES.map((s) => [s, 0])) as Record<BookingStatus, number>;
   for (const g of groups) counts[g.status] = g._count._all;
   return { ...counts, all: Object.values(counts).reduce((a, b) => a + b, 0) };
@@ -58,13 +61,13 @@ export async function countBookings() {
 export async function countNewBookings() {
   "use cache";
   untilBooked();
-  return db.booking.count({ where: { status: "NEW" } });
+  return db.booking.count({ where: { ...onTheList, status: "NEW" } });
 }
 
 export async function latestBookings(take = 5) {
   "use cache";
   untilBooked();
-  return (await db.booking.findMany({ orderBy: { createdAt: "desc" }, take })).map(row);
+  return (await db.booking.findMany({ where: onTheList, orderBy: { createdAt: "desc" }, take })).map(row);
 }
 
 export async function findBookings({ status, search, page }: { status?: BookingStatus; search: string; page: number }) {
@@ -72,6 +75,7 @@ export async function findBookings({ status, search, page }: { status?: BookingS
   untilBooked();
   const text = likeText(search);
   const where: Prisma.BookingWhereInput = {
+    ...onTheList,
     status,
     OR: text
       ? (["ref", "name", "email", "phone", "serviceTitle"] as const).map((key) => ({ [key]: { contains: text, mode: "insensitive" as const } }))

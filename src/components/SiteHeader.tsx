@@ -1,9 +1,22 @@
+import ChatBot from "@/components/ChatBot";
 import Cursor from "@/components/Cursor";
 import FloatingSocial from "@/components/FloatingSocial";
 import Header from "@/components/Header";
 import PreviewBar from "@/components/PreviewBar";
+import { chatData } from "@/lib/chat";
+import { publishedCategories } from "@/lib/server/categories";
 import { company } from "@/lib/content";
+import { whatsapp } from "@/lib/links";
 import type { Site } from "@/lib/server/site";
+
+/**
+ * What the chat answers out of: the yachts of the website and the services the admin priced. Both are kept until
+ * something is published, so this is written into each page ahead of time rather than fetched while someone waits.
+ */
+async function Chat({ site }: { site: Site }) {
+  const data = chatData(site, await publishedCategories());
+  return <ChatBot data={data} whatsapp={whatsapp(site.content.business)} />;
+}
 
 export default function SiteHeader({ site, home }: { site: Site; home?: boolean }) {
   const { business, "layout.header": header } = site.content;
@@ -24,8 +37,10 @@ export default function SiteHeader({ site, home }: { site: Site; home?: boolean 
         logoAlt={site.alts[company.logo.src] || business.name}
         home={home}
       />
-      {/* WhatsApp, Instagram and Facebook at the right edge, on every page */}
-      <FloatingSocial site={site} />
+      {/* WhatsApp, Instagram and Facebook at the right edge, on every page, with the chat's own button after them */}
+      <FloatingSocial site={site}>
+        <Chat site={site} />
+      </FloatingSocial>
       <Cursor />
     </>
   );

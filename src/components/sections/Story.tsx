@@ -28,10 +28,10 @@ export function HeroWords({ site }: { site: Site }) {
         {hero.body}
       </Tagged>
       <p className="mt-7">
-        {/* to the ways of booking at the foot of the page, as the "Book now" of the menu */}
-        <a href="#contact" className={`${BTN} border border-white/70 px-7 py-3 text-white hover:bg-white hover:text-navy-deep`}>
-          Book now
-        </a>
+        {/* to the fleet: every yacht, each with its own price, trip lengths and booking */}
+        <Link href="/yachts" className={`${BTN} border border-white/70 px-7 py-3 text-white hover:bg-white hover:text-navy-deep`}>
+          Explore our yachts
+        </Link>
       </p>
     </div>
   );

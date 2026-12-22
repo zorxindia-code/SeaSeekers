@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState, type CSSProperties } from "react";
+import CloudinaryImage from "@/components/CloudinaryImage";
 import { Arrow } from "@/components/Icons";
 
 export type IndexItem = {
@@ -40,8 +40,8 @@ export default function ServiceIndex({ items }: { items: IndexItem[] }) {
   // the four shown, and the ones they took the place of (none at first)
   const [{ page, was }, setPage] = useState<{ page: number; was: number | null }>({ page: 0, was: null });
   const last = Math.max(0, Math.ceil(items.length / STEP) - 1);
-  /** Where the four of a page begin: the last page reaches back, so that it has four as well */
-  const first = (p: number) => Math.max(0, Math.min(p * STEP, items.length - STEP));
+  /** Where the four of a page begin. The last page keeps its own four places, so it shows what is left and no name twice. */
+  const first = (p: number) => p * STEP;
   const start = first(page);
   const left = was === null ? -1 : first(was);
 
@@ -69,7 +69,12 @@ export default function ServiceIndex({ items }: { items: IndexItem[] }) {
   return (
     <div className="container-x grid gap-x-16 lg:grid-cols-12">
       <div className="lg:col-span-7">
-      <ul data-scene="rise" style={{ "--d": was !== null && page < was ? -1 : 1 } as CSSProperties} className="slots border-t border-(--rule)">
+      {/* the places stay the same on every page, so a last page with fewer names does not pull the list up */}
+      <ul
+        data-scene="rise"
+        style={{ "--d": was !== null && page < was ? -1 : 1, gridTemplateRows: `repeat(${Math.min(STEP, items.length)}, 1fr)` } as CSSProperties}
+        className="slots border-t border-(--rule)"
+      >
         {items.map((it, i) => {
           const here = i >= start && i < start + STEP;
           const leaving = !here && left >= 0 && i >= left && i < left + STEP;
@@ -90,7 +95,7 @@ export default function ServiceIndex({ items }: { items: IndexItem[] }) {
               className={`group/row card-focus flex items-center gap-5 py-4 transition-colors duration-500 lg:py-5 ${i === at ? "" : "lg:text-(--mute)"}`}
             >
               <span className="relative block size-20 shrink-0 overflow-hidden rounded-xl lg:hidden">
-                <Image src={it.photo} alt="" fill sizes="5rem" className="object-cover" />
+                <CloudinaryImage src={it.photo} alt="" fill sizes="5rem" quality={100} className="object-cover" />
               </span>
               <h3 className={`display flex-1 text-[1.2rem] md:text-[clamp(1.75rem,3vw,2.75rem)] leading-tight transition-[translate] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none lg:group-hover/row:translate-x-5 lg:group-focus-visible/row:translate-x-5`}>{it.title}</h3>
               <span
@@ -136,7 +141,7 @@ export default function ServiceIndex({ items }: { items: IndexItem[] }) {
                 className="absolute inset-0 overflow-hidden"
                 style={{ zIndex: i === 0 ? 1 : 0 }}
               >
-                <Image src={it.photo} alt={it.alt} fill sizes="(min-width: 1024px) 38vw, 1px" className="object-cover" />
+                <CloudinaryImage src={it.photo} alt={it.alt} fill sizes="(min-width: 1024px) 38vw, 1px" quality={100} className="object-cover" />
               </div>
             ))}
           </div>

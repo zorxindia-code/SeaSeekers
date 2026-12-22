@@ -23,9 +23,10 @@ const FacebookIcon = () => (
 
 /**
  * WhatsApp, Instagram and Facebook, held at the right edge of the screen on every page of the website.
- * Each shows only when its link is set (Studio: Business).
+ * Each shows only when its link is set (Studio: Business). `children` is the chat's own button, which joins them at
+ * the end of the row; the panel it opens is held to the screen itself, so it is not kept inside this strip.
  */
-export default function FloatingSocial({ site }: { site: Site }) {
+export default function FloatingSocial({ site, children }: { site: Site; children?: React.ReactNode }) {
   const b = site.content.business;
   const facebook = b.facebook ?? "";
   const links = [
@@ -39,19 +40,24 @@ export default function FloatingSocial({ site }: { site: Site }) {
     facebook && { href: facebook, label: "Sea Seakers on Facebook", icon: <FacebookIcon />, tone: "hover:bg-[#1877f2]" },
   ].filter(Boolean) as { href: string; label: string; icon: React.ReactNode; tone: string }[];
   return (
-    <nav aria-label="Follow and chat" className="fixed right-3 top-1/2 z-40 flex -translate-y-1/2 flex-col gap-2.5 md:right-5 md:gap-3">
-      {links.map((l) => (
+    <nav aria-label="Follow and chat" className="pointer-events-none fixed inset-y-0 right-3 z-40 flex flex-col justify-center gap-2.5 md:right-5 md:gap-3">
+      {links.map((l, i) => (
+        // the wrapper carries the way in, so the button keeps its own hover
+        <span key={l.label} className="curtain-in curtain-from-right block" style={{ transitionDelay: `${150 + i * 90}ms` }}>
         <a
-          key={l.label}
           href={l.href}
           {...out}
           aria-label={l.label}
           title={l.label}
-          className={`grid size-11 place-items-center rounded-xl bg-navy-deep/80 text-white shadow-[0_8px_24px_-10px_rgb(0_0_0/0.6)] ring-1 ring-white/20 transition-[scale,translate,background-color] duration-300 hover:-translate-x-1 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold md:size-12 ${l.tone}`}
+          className={`pointer-events-auto grid size-11 place-items-center rounded-xl bg-navy-deep/80 text-white shadow-[0_8px_24px_-10px_rgb(0_0_0/0.6)] ring-1 ring-white/20 transition-[scale,translate,background-color] duration-300 hover:-translate-x-1 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold md:size-12 ${l.tone}`}
         >
           {l.icon}
         </a>
+        </span>
       ))}
+      <span className="curtain-in curtain-from-right block" style={{ transitionDelay: `${150 + links.length * 90}ms` }}>
+        {children}
+      </span>
     </nav>
   );
 }

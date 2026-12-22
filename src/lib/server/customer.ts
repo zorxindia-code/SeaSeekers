@@ -4,6 +4,7 @@ import { createRemoteJWKSet, jwtVerify, SignJWT } from "jose";
 import { cookies } from "next/headers";
 import { db } from "./db";
 import { secret } from "./jwt";
+import { ORDERS } from "@/lib/links";
 import { siteUrl } from "./site";
 
 // Customers sign in with Google before they book. This has nothing to do with the accounts of the studio and the admin
@@ -55,12 +56,15 @@ async function read(token: string | undefined, audience: string) {
 }
 
 /**
- * Where to go on after signing in: only the page of a yacht or a tour on this site, with the boat and the hours that
- * were chosen there, and the booking form open. Anything else leads to the home page.
+ * Where to go on after signing in: the bookings of the person, or the page of a yacht or a tour on this site, with the
+ * boat and the hours that were chosen there, and the booking form open. Anything else leads to the home page.
  */
 export function backTo(asked: string | null) {
   const url = asked && URL.canParse(asked, "http://site.invalid") ? new URL(asked, "http://site.invalid") : null;
-  if (!url || url.host !== "site.invalid" || !/^\/(yachts|tours)\/[a-z0-9-]+$/.test(url.pathname)) return "/";
+  if (!url || url.host !== "site.invalid") return "/";
+  // their own bookings: there is nothing of the address to carry over
+  if (url.pathname === ORDERS) return ORDERS;
+  if (!/^\/(yachts|tours)\/[a-z0-9-]+$/.test(url.pathname)) return "/";
   const query = new URLSearchParams({ book: "1" });
   const boat = url.searchParams.get("boat");
   const hours = url.searchParams.get("hours");
