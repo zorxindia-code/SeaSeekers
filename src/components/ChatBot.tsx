@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import BoatStatus, { readAvailability, statusText } from "@/components/BoatStatus";
 import CloudinaryImage from "@/components/CloudinaryImage";
@@ -8,7 +8,7 @@ import { Check } from "@/components/Icons";
 import { stateNote } from "@/lib/availability";
 import { dayLabel, dubaiDay, endTime, hoursLabel, spanLabel, TERMS_LIST, time24, timeLabel } from "@/lib/booking";
 import { servicesFor } from "@/lib/categories";
-import { chatNote, lengthsOf, NO_OCCASION, OCCASIONS, OTHER_OCCASION, totalOf, type ChatData, type ChatPhoto, type ChatYacht } from "@/lib/chat";
+import { chatNote, lengthsOf, NO_OCCASION, OCCASIONS, offerNow, OTHER_OCCASION, priceNow, totalOf, type ChatData, type ChatPhoto, type ChatYacht } from "@/lib/chat";
 
 // The chat at the right edge of the website: it welcomes a visitor, shows the yachts and what each one costs, works
 // out the trip with them and books it. There is no outside service behind it — every answer comes from the yachts and
@@ -20,6 +20,10 @@ import { chatNote, lengthsOf, NO_OCCASION, OCCASIONS, OTHER_OCCASION, totalOf, t
 // planning: the chat is still there on the page they land on, open at the step they left.
 
 const money = (n: number) => `AED ${n.toLocaleString("en-US")}`;
+
+/** today in Dubai, for the offers; it never changes while the panel is open, so nothing is listened to */
+const noChanges = () => () => {};
+const dubaiToday = () => dubaiDay(new Date());
 /** how long the dots show before an answer: long enough to read as typing, short enough not to wait on */
 const BEAT = 700;
 
@@ -527,7 +531,13 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
 
   const offered = useMemo(() => (yacht ? servicesFor(yacht.packages, hours) : []), [yacht, hours]);
   const chosen = useMemo(() => offered.filter((s) => picked[s.slug]), [offered, picked]);
-  const total = yacht && hours ? totalOf(yacht, hours, chosen) : 0;
+  // today in Dubai, for the offers: one whose days have passed is not shown and not charged. Read in the browser, not
+  // while the page is built: the pages are kept until something is published, and a date read then would be frozen
+  // into them (Next refuses it outright).
+  const today = useSyncExternalStore(noChanges, dubaiToday, () => "");
+  /** the offer on the yacht in hand, while it runs */
+  const deal = yacht ? offerNow(yacht, today) : null;
+  const total = yacht && hours ? totalOf(yacht, hours, chosen, priceNow(yacht, today)) : 0;
   /** the one in hand, held to the list: what was kept from another page may not be offered here any more */
   const forToday = OCCASIONS.includes(occasion) ? occasion : NO_OCCASION;
   /** what the day is for: the one picked off the list, or what they wrote when none of them fits */
@@ -538,13 +548,19 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
   const startAt = time24(hour12, minute, half);
 
   /** what a yacht is, in the words the chat says it in; how she stands today comes first, since it decides the rest */
-  const describe = (y: ChatYacht) =>
-    [
+  const describe = (y: ChatYacht) => {
+    const sale = offerNow(y, today);
+    return [
       `${statusText(readAvailability(y.slug))} — ${lowerFirst(stateNote(readAvailability(y.slug)))}`,
       "",
       y.summary,
       "",
-      y.price > 0 ? `Price: ${money(y.price)} per ${y.priceUnit}` : "Price: ask us",
+      // the offer first, as the yacht's page puts it, then the usual price it stands against
+      sale
+        ? `Offer: ${money(sale.value)} per ${y.priceUnit} instead of ${money(sale.was)} — ${sale.off}% off${sale.until ? `, until ${dayLabel(sale.until)}` : ""}`
+        : y.price > 0
+          ? `Price: ${money(y.price)} per ${y.priceUnit}`
+          : "Price: ask us",
       y.fullDay > 0 ? `Full day: ${money(y.fullDay)}` : "",
       y.guests > 0 ? `Guests: up to ${y.guests}` : "",
       y.crew ? `On board: a captain and ${y.crew} crew` : "",
@@ -552,6 +568,7 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
     ]
       .filter(Boolean)
       .join("\n");
+  };
 
   const chooseYacht = (y: ChatYacht) => {
     setYacht(y);
@@ -685,7 +702,7 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
           time,
           hours,
           guests,
-          message: chatNote(yacht, hours, chosen, total, { time, occasion: forWhat, note: extraNote }),
+          message: chatNote(yacht, hours, chosen, total, { time, occasion: forWhat, note: extraNote, offer: deal }),
         }),
       });
       const body = (await answer.json().catch(() => ({}))) as { ref?: string; whatsapp?: string; error?: string };
@@ -837,22 +854,44 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
 
               {step === "yachts" && (
                 <div className="grid gap-2">
-                  {data.yachts.map((y) => (
-                    <button
-                      key={y.slug}
-                      type="button"
-                      onClick={() => chooseYacht(y)}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-(--rule) bg-(--card) px-3.5 py-2.5 text-left transition-colors hover:border-(--accent) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)"
-                    >
-                      <span className="min-w-0">
-                        <span className="block truncate text-[0.875rem] font-medium">{y.title}</span>
-                        {y.guests > 0 && <span className="block text-[0.75rem] text-(--mute)">Up to {y.guests} guests</span>}
-                        {/* whether she can go out today, before the yacht is chosen */}
-                        <BoatStatus slug={y.slug} className="mt-1.5" />
-                      </span>
-                      {y.price > 0 && <span className="shrink-0 text-[0.8125rem] font-medium text-(--accent)">{money(y.price)}</span>}
-                    </button>
-                  ))}
+                  {data.yachts.map((y) => {
+                    // the same offer the yacht's own page shows, so nobody has to go and look for it
+                    const sale = offerNow(y, today);
+                    return (
+                      <button
+                        key={y.slug}
+                        type="button"
+                        onClick={() => chooseYacht(y)}
+                        className={`flex items-center justify-between gap-3 rounded-xl border bg-(--card) px-3.5 py-2.5 text-left transition-colors hover:border-(--accent) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent) ${
+                          sale ? "border-(--accent)/45" : "border-(--rule)"
+                        }`}
+                      >
+                        <span className="min-w-0">
+                          <span className="flex items-center gap-1.5">
+                            <span className="truncate text-[0.875rem] font-medium">{y.title}</span>
+                            {sale && (
+                              <span className="shrink-0 rounded-full bg-(--accent) px-1.5 py-px text-[0.625rem] font-semibold uppercase tracking-[0.06em] text-(--bg)">
+                                {sale.off}% off
+                              </span>
+                            )}
+                          </span>
+                          {y.guests > 0 && <span className="block text-[0.75rem] text-(--mute)">Up to {y.guests} guests</span>}
+                          {/* whether she can go out today, before the yacht is chosen */}
+                          <BoatStatus slug={y.slug} className="mt-1.5" />
+                        </span>
+                        {y.price > 0 && (
+                          <span className="shrink-0 text-right">
+                            <span className="block text-[0.8125rem] font-medium text-(--accent)">{money(sale ? sale.value : y.price)}</span>
+                            {sale && (
+                              <s className="block text-[0.6875rem] text-(--mute)" aria-label={`instead of ${money(sale.was)}`}>
+                                {money(sale.was)}
+                              </s>
+                            )}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
 
@@ -906,6 +945,8 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
                     {total > 0 && (
                       <p className="text-[0.8125rem] text-(--mute)">
                         Total so far: <span className="font-medium text-ink">{money(total)}</span>
+                        {/* the offer is already in that number: say so, or it reads as the usual price */}
+                        {deal && <span className="block text-[0.75rem] text-(--accent)">{deal.off}% offer counted in</span>}
                       </p>
                     )}
                     <Choice onClick={doneExtras} on>

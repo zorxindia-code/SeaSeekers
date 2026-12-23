@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chatNote, lengthsOf, totalOf, type ChatYacht } from "@/lib/chat";
+import { chatNote, lengthsOf, offerNow, priceNow, totalOf, type ChatYacht } from "@/lib/chat";
 
 const yacht = (over: Partial<ChatYacht> = {}): ChatYacht => ({
   slug: "sea-ray-55",
@@ -14,6 +14,7 @@ const yacht = (over: Partial<ChatYacht> = {}): ChatYacht => ({
   points: [],
   packages: [],
   ...over,
+  offer: over.offer ?? null,
 });
 
 describe("the lengths the chat offers", () => {
@@ -77,5 +78,56 @@ describe("what the crew and WhatsApp are told", () => {
   it("leaves out what the visitor was not asked", () => {
     const note = chatNote(yacht(), 2, [], 800, { time: "10:00", occasion: "Fishing trip" });
     expect(note).not.toContain("They say:");
+  });
+});
+
+describe("the offer on a yacht", () => {
+  const deal = { value: 300, was: 400, from: "", until: "", off: 25 };
+
+  it("is on when today lies in its days", () => {
+    const y = yacht({ offer: { ...deal, from: "2026-12-01", until: "2026-12-31" } });
+    expect(offerNow(y, "2026-12-23")?.off).toBe(25);
+    expect(offerNow(y, "2026-12-01")?.off).toBe(25);
+    expect(offerNow(y, "2026-12-31")?.off).toBe(25);
+  });
+
+  it("is off before its first day and after its last", () => {
+    const y = yacht({ offer: { ...deal, from: "2026-12-01", until: "2026-12-31" } });
+    expect(offerNow(y, "2026-11-30")).toBeNull();
+    expect(offerNow(y, "2027-01-01")).toBeNull();
+  });
+
+  it("runs on without a first or a last day", () => {
+    expect(offerNow(yacht({ offer: deal }), "2030-06-15")?.value).toBe(300);
+  });
+
+  it("stands aside until the browser says what day it is", () => {
+    expect(offerNow(yacht({ offer: deal }), "")).toBeNull();
+    expect(priceNow(yacht({ offer: deal }), "")).toBe(400);
+  });
+
+  it("is the price the chat works from while it runs", () => {
+    const y = yacht({ offer: deal });
+    expect(priceNow(y, "2026-12-23")).toBe(300);
+    expect(totalOf(y, 3, [], priceNow(y, "2026-12-23"))).toBe(900);
+    expect(totalOf(y, 3, [])).toBe(1200); // without it: the usual price
+  });
+
+  it("adds the services to the trip at the offer's price", () => {
+    const y = yacht({ offer: deal });
+    const extra = [{ slug: "jet-ski", title: "Jet ski", price: 250, hours: 0 }];
+    expect(totalOf(y, 2, extra, priceNow(y, "2026-12-23"))).toBe(850);
+  });
+
+  it("tells the crew the trip was quoted at the offer", () => {
+    const y = yacht({ offer: deal });
+    const note = chatNote(y, 2, [], 600, { offer: deal });
+    expect(note).toContain("Sea Ray 55 ft — 2 hours — AED 600"); // 2 × 300, not 2 × 400
+    expect(note).toContain("Total: AED 600");
+    expect(note).toContain("Offer: AED 300 per hour instead of AED 400 (25% off)");
+  });
+
+  it("says nothing of an offer when there is none", () => {
+    expect(chatNote(yacht(), 2, [], 800)).not.toContain("Offer:");
   });
 });
