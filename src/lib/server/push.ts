@@ -1,5 +1,6 @@
 import "server-only";
-import webpush from "web-push";
+// web-push 4 is an ES module with named exports only: a default import builds nowhere (Turbopack says so outright)
+import { sendNotification, setVapidDetails } from "web-push";
 import { dayLabel, hoursLabel, timeLabel } from "@/lib/booking";
 import { db } from "./db";
 import { log } from "./log";
@@ -19,7 +20,7 @@ const CONTACT = process.env.VAPID_SUBJECT || process.env.SITE_URL || "https://se
 /** Alerts can be sent at all: both keys are set */
 export const pushIsSetUp = Boolean(PUBLIC_KEY && PRIVATE_KEY);
 
-if (pushIsSetUp) webpush.setVapidDetails(CONTACT, PUBLIC_KEY, PRIVATE_KEY);
+if (pushIsSetUp) setVapidDetails(CONTACT, PUBLIC_KEY, PRIVATE_KEY);
 
 export type Alert = {
   title: string;
@@ -52,7 +53,7 @@ export async function sendAlert(devices: Device[], alert: Alert) {
   await Promise.all(
     devices.map(async (device) => {
       try {
-        await webpush.sendNotification({ endpoint: device.endpoint, keys: { p256dh: device.p256dh, auth: device.auth } }, payload, {
+        await sendNotification({ endpoint: device.endpoint, keys: { p256dh: device.p256dh, auth: device.auth } }, payload, {
           TTL: 3600, // an alert older than an hour is no longer news
           urgency: "high", // wake a phone that is dozing: a booking is worth it
         });
