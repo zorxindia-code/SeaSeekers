@@ -271,7 +271,9 @@ export default function AdminAlerts() {
             </p>
           ) : denied ? (
             <p className="mt-2 text-[0.8125rem] leading-relaxed text-white/60">
-              This browser is blocking notifications for the site. Allow them in its site settings, then come back here.
+              {installed
+                ? "This device is blocking notifications for the app. Long press the app's icon, open App info, allow Notifications, then come back here."
+                : "This browser is blocking notifications for the site. Allow them in its site settings, then come back here."}
             </p>
           ) : (
             <>
