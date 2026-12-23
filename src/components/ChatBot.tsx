@@ -8,7 +8,7 @@ import { Check } from "@/components/Icons";
 import { stateNote } from "@/lib/availability";
 import { dayLabel, dubaiDay, endTime, hoursLabel, spanLabel, TERMS_LIST, time24, timeLabel } from "@/lib/booking";
 import { servicesFor } from "@/lib/categories";
-import { chatNote, lengthsOf, NO_OCCASION, OCCASIONS, offerNow, OTHER_OCCASION, priceNow, totalOf, type ChatData, type ChatPhoto, type ChatYacht } from "@/lib/chat";
+import { chatNote, guestCounts, lengthsOf, NO_OCCASION, OCCASIONS, offerNow, OTHER_OCCASION, priceNow, totalOf, type ChatData, type ChatPhoto, type ChatYacht } from "@/lib/chat";
 
 // The chat at the right edge of the website: it welcomes a visitor, shows the yachts and what each one costs, works
 // out the trip with them and books it. There is no outside service behind it — every answer comes from the yachts and
@@ -41,6 +41,9 @@ const SHUT = "ss-chat-closed";
 const TALK = "ss-chat-talk";
 /** they have turned down the offer of help once: the next page asks more briefly */
 const PASSED = "ss-chat-passed";
+
+/** How long the page has to itself before the chat opens on its own: enough of the hero to be seen and read first */
+const GREET_AFTER = 4000;
 
 /**
  * Reloading the page starts the chat over: this runs once as the page's own script is read, before anything is
@@ -103,12 +106,6 @@ const dayWindow = () => {
   return { min: dubaiDay(new Date(now)), max: dubaiDay(new Date(now + 365 * 86_400_000)) };
 };
 
-/** How many guests to offer, never more than the yacht takes */
-const guestCounts = (most: number) => {
-  const top = most > 0 ? most : 20;
-  const some = [1, 2, 4, 6, 8, 10, 12, 15, 18, 20, 25, 30].filter((n) => n <= top);
-  return some.includes(top) ? some : [...some, top];
-};
 
 const RobotIcon = ({ className = "size-6" }: { className?: string }) => (
   <svg viewBox="0 0 24 24" aria-hidden className={className} fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
@@ -411,7 +408,7 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
     } else {
       if (sessionStorage.getItem(PASSED)) setSaid(HELLO_AGAIN);
       setOnPage(true);
-      if (!shut) show = setTimeout(() => setOpen(true), 1200);
+      if (!shut) show = setTimeout(() => setOpen(true), GREET_AFTER);
     }
     return () => {
       if (show) clearTimeout(show);
@@ -628,7 +625,9 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
   const chooseTime = () => {
     const at = time24(hour12, minute, half);
     setTime(at);
-    say({ from: "you", text: spanLabel(at, hours) }, { from: "bot", text: "How many of you will be coming?" });
+    // the seats are said out loud: a short list is the boat being small, not the chat forgetting the rest
+    const seats = yacht?.guests ?? 0;
+    say({ from: "you", text: spanLabel(at, hours) }, { from: "bot", text: seats > 0 ? `How many of you will be coming? This boat takes ${seats}.` : "How many of you will be coming?" });
     setStep("guests");
   };
 

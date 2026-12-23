@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chatNote, lengthsOf, offerNow, priceNow, totalOf, type ChatYacht } from "@/lib/chat";
+import { chatNote, guestCounts, lengthsOf, offerNow, priceNow, totalOf, type ChatYacht } from "@/lib/chat";
 
 const yacht = (over: Partial<ChatYacht> = {}): ChatYacht => ({
   slug: "sea-ray-55",
@@ -129,5 +129,25 @@ describe("the offer on a yacht", () => {
 
   it("says nothing of an offer when there is none", () => {
     expect(chatNote(yacht(), 2, [], 800)).not.toContain("Offer:");
+  });
+});
+
+describe("how many guests the chat offers", () => {
+  it("offers every seat of a small boat, and no more", () => {
+    expect(guestCounts(3)).toEqual([1, 2, 3]);
+    expect(guestCounts(15)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+  });
+
+  it("goes by fives past twenty, and always ends at the last seat", () => {
+    expect(guestCounts(30)).toEqual([...Array.from({ length: 20 }, (_, i) => i + 1), 25, 30]);
+    expect(guestCounts(22)).toEqual([...Array.from({ length: 20 }, (_, i) => i + 1), 22]);
+  });
+
+  it("stops at twenty for a yacht that says nothing of its seats", () => {
+    expect(guestCounts(0)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
+  });
+
+  it("offers one seat on a boat that holds one", () => {
+    expect(guestCounts(1)).toEqual([1]);
   });
 });

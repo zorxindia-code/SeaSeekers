@@ -103,6 +103,19 @@ export function chatData(site: Site, categories: CategoryRow[] = [], seats: Reco
   };
 }
 
+/**
+ * How many guests to offer: every seat the boat has, so a boat of fifteen offers all fifteen and nobody wonders
+ * where the rest went. Past twenty the list goes by fives, with the last seat always on the end.
+ */
+export const guestCounts = (most: number) => {
+  const top = most > 0 ? most : 20;
+  const every = Array.from({ length: Math.min(top, 20) }, (_, i) => i + 1);
+  const rest = [];
+  for (let n = 25; n < top; n += 5) rest.push(n);
+  const all = [...every, ...rest];
+  return all.includes(top) ? all : [...all, top];
+};
+
 /** The trip lengths a yacht offers: its packages' own, or the usual list when it has none */
 export const lengthsOf = (y: ChatYacht) => (y.packages.length ? y.packages.map((p) => p.hours) : LENGTHS);
 

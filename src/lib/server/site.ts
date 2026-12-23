@@ -26,7 +26,9 @@ export function refreshSite() {
 
 const YEAR = 365 * 24 * 60 * 60;
 /** Until it is published again */
-export const UNTIL_CHANGED = { stale: 300, revalidate: YEAR, expire: 10 * YEAR };
+// stale: how long a browser may show the page it already has before asking again. Short, so a change made in the
+// panel is on the screen of someone already walking the site within half a minute, not five.
+export const UNTIL_CHANGED = { stale: 30, revalidate: YEAR, expire: 10 * YEAR };
 /**
  * Without a database (a build, an outage, Neon waking up) the site shows its starting text, and only for a moment: the
  * starting text lists services the website may no longer have (their pages answer 404), so it is dropped after a
