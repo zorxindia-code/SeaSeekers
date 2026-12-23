@@ -115,6 +115,7 @@ const DOT: Record<Availability["state"], string> = {
 export function statusText({ state, from, until }: Availability) {
   if (state === "out" && until) return `Out until ${timeLabel(until)}`;
   if (state === "held" && from) return `Waiting · ${hoursLine(from, until)}`;
+  if (state === "free" && from) return `Free until ${timeLabel(from)}`;
   return STATE_LABEL[state];
 }
 

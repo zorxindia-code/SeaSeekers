@@ -40,7 +40,7 @@ describe("how a yacht stands right now", () => {
   });
   it("sees the free hour between two trips", () => {
     expect(stateOf([{ time: "08:00", hours: 2, confirmed: true }, { time: "11:00", hours: 11, confirmed: true }], at(9))).toEqual({ state: "out", until: "10:00" });
-    expect(stateOf([{ time: "08:00", hours: 2, confirmed: true }, { time: "11:00", hours: 11, confirmed: true }], at(10))).toEqual({ state: "free" });
+    expect(stateOf([{ time: "08:00", hours: 2, confirmed: true }, { time: "11:00", hours: 11, confirmed: true }], at(10))).toEqual({ state: "free", from: "11:00", until: "22:00" });
   });
   it("is booked when back-to-back trips fill the rest of the day", () => {
     expect(stateOf([{ time: "08:00", hours: 4, confirmed: true }, { time: "12:00", hours: 10, confirmed: true }], at(12, 30))).toEqual({ state: "out", until: "22:00" });
@@ -64,5 +64,28 @@ describe("a booking the crew has not confirmed yet", () => {
   });
   it("does not make the day full on its own", () => {
     expect(stateOf([asked("08:00", 14)], at(9))).toEqual({ state: "held", from: "08:00", until: "22:00" });
+  });
+});
+
+describe("a yacht the crew have out later in the day", () => {
+  it("is free, and says the hours she is gone", () => {
+    expect(stateOf([{ time: "16:00", hours: 3, confirmed: true }], at(10))).toEqual({ state: "free", from: "16:00", until: "19:00" });
+  });
+  it("says nothing of hours already behind her", () => {
+    expect(stateOf([{ time: "07:00", hours: 2, confirmed: true }], at(12))).toEqual({ state: "free" });
+  });
+  it("names the next of several, not the last", () => {
+    expect(
+      stateOf(
+        [
+          { time: "20:00", hours: 1, confirmed: true },
+          { time: "16:00", hours: 2, confirmed: true },
+        ],
+        at(10),
+      ),
+    ).toEqual({ state: "free", from: "16:00", until: "18:00" });
+  });
+  it("gives way to hours only asked for, which are the ones in doubt", () => {
+    expect(stateOf([{ time: "16:00", hours: 2, confirmed: false }], at(10))).toEqual({ state: "held", from: "16:00", until: "18:00" });
   });
 });

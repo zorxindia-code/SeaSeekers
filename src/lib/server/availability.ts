@@ -29,19 +29,32 @@ export async function availabilityToday(): Promise<{ day: string; now: string; y
   const now = dubaiMinutes();
   const yachts: Record<string, Availability> = {};
   try {
-    const [trips, services] = await Promise.all([
+    const [trips, services, ahead] = await Promise.all([
       db.booking.findMany({
         where: { date: new Date(`${day}T00:00:00Z`), status: { in: LIVE } },
         select: { serviceSlug: true, time: true, hours: true, status: true },
       }),
       // a service with boats of its own is only offered while at least one of them is available to the crew
       db.service.findMany({ where: { boats: { some: {} } }, select: { slug: true, boats: { select: { status: true } } } }),
+      // the days ahead that are already spoken for: a yacht free today may still be out on the day somebody wants
+      db.booking.findMany({
+        where: { date: { gt: new Date(`${day}T00:00:00Z`) }, status: { in: LIVE } },
+        select: { serviceSlug: true, date: true },
+        orderBy: { date: "asc" },
+      }),
     ]);
+    const soonest = new Map<string, string>();
+    for (const t of ahead) if (!soonest.has(t.serviceSlug)) soonest.set(t.serviceSlug, t.date.toISOString().slice(0, 10));
     const byYacht = new Map<string, Trip[]>();
     // NEW is a booking the crew has not answered yet: it holds the hours without taking them
     for (const t of trips)
       byYacht.set(t.serviceSlug, [...(byYacht.get(t.serviceSlug) ?? []), { time: t.time, hours: t.hours, confirmed: t.status !== "NEW" }]);
     for (const [slug, theirs] of byYacht) yachts[slug] = stateOf(theirs, now);
+    // nothing of today is hers, but a day ahead is: the website says which, so it tells the crew's own story
+    for (const [slug, on] of soonest) {
+      const how = yachts[slug] ?? { state: "free" as const };
+      if (how.state === "free" && !how.from) yachts[slug] = { ...how, next: on };
+    }
     // the crew's own word on the boats comes first, and it is said in their words: a yacht they have marked booked
     // reads as booked, one in for repair reads as that, and the rest are simply not on offer
     for (const s of services) {

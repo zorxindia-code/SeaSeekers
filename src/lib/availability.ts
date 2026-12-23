@@ -1,4 +1,4 @@
-import { timeLabel } from "@/lib/booking";
+import { dayLabel, timeLabel } from "@/lib/booking";
 
 // Whether a yacht can be taken out today, in the words the website and the chat both show it in.
 //
@@ -25,8 +25,13 @@ export type BoatState =
   /** the crew has taken it off the water: under repair, or not shown */
   | "off";
 
-/** `from` and `until` are the hours in question: when she goes out and when she is back */
-export type Availability = { state: BoatState; from?: string; until?: string };
+/**
+ * `from` and `until` are the hours in question: when she goes out and when she is back. They are on a free yacht
+ * too, when the day is hers only up to a point — the crew have confirmed a trip for later, and saying so is what
+ * keeps the website and the admin panel telling the same story. `next` is the next day she is out, for a yacht with
+ * nothing booked today at all.
+ */
+export type Availability = { state: BoatState; from?: string; until?: string; next?: string };
 
 /** "4:00 PM – 7:00 PM", or one of the two alone when the other is not known */
 export const hoursLine = (from?: string, until?: string) =>
@@ -43,8 +48,11 @@ export const STATE_LABEL: Record<BoatState, string> = {
 };
 
 /** The longer line, under the label: what it means for someone trying to book */
-export function stateNote({ state, from, until }: Availability) {
-  if (state === "free") return "Free to book today";
+export function stateNote({ state, from, until, next }: Availability) {
+  if (state === "free") {
+    if (from) return `Booked ${hoursLine(from, until)} today; free before that`;
+    return next ? `Free to book today; next out on ${dayLabel(next)}` : "Free to book today";
+  }
   if (state === "held")
     return from ? `Someone has asked for ${hoursLine(from, until)} today; our crew is confirming it` : "Someone has asked for her today; our crew is confirming it";
   if (state === "out") return until ? `Back at ${timeLabel(until)}; book from then or another day` : "Back later today";
@@ -109,5 +117,8 @@ export function stateOf(trips: Trip[], now: number): Availability {
   // asked for but not yet confirmed: the earliest of those that has not already passed
   const asked = busyToday(trips.filter((t) => !t.confirmed)).find(([, to]) => to > now);
   if (asked) return { state: "held", from: clockOf(asked[0]), until: clockOf(asked[1]) };
+  // free, but the crew have her out later today: the hours are named, so nobody reads "available" as the whole day
+  const later = yes.find(([, to]) => to > now);
+  if (later) return { state: "free", from: clockOf(later[0]), until: clockOf(later[1]) };
   return { state: "free" };
 }
