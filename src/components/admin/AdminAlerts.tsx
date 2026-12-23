@@ -217,9 +217,19 @@ export default function AdminAlerts() {
     setBusy(true);
     try {
       const answer = await fetch("/api/studio/push", { method: "PUT" });
-      const result = (await answer.json()) as { sent?: number };
+      const result = (await answer.json()) as { sent?: number; devices?: number; gone?: number; refused?: number; statuses?: number[] };
       if (!answer.ok || !result.sent) throw new Error("none sent");
-      toast.success("Test alert sent", "It should arrive in a moment.");
+      // which of your browsers took it, said plainly: a device that took the alert and still shows nothing is a
+      // device whose own settings are in the way, and that is worth knowing without reading any logs
+      const all = result.devices ?? result.sent;
+      const missed = all - result.sent;
+      const why = result.statuses?.length ? ` (refused: ${result.statuses.join(", ")})` : result.gone ? " (one had been forgotten by its browser)" : "";
+      toast.success(
+        `Sent to ${result.sent} of ${all} ${all === 1 ? "device" : "devices"}`,
+        missed > 0
+          ? `${missed} did not take it${why}. Turn alerts off and on again on that device.`
+          : "Every device took it. One that shows nothing is blocking it in its own settings.",
+      );
     } catch {
       toast.error("Nothing was sent", "Turn alerts on for this browser first.");
     } finally {

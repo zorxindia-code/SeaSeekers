@@ -45,10 +45,11 @@ const admins = () =>
  * or the subscription was renewed) is forgotten here, so the list does not fill up with dead ones.
  */
 export async function sendAlert(devices: Device[], alert: Alert) {
-  if (!pushIsSetUp || devices.length === 0) return { sent: 0, gone: 0 };
+  if (!pushIsSetUp || devices.length === 0) return { sent: 0, gone: 0, refused: 0, statuses: [] as number[], devices: devices.length };
   const payload = JSON.stringify(alert);
   const gone: string[] = [];
-  let sent = 0;
+  const reached: string[] = [];
+  const statuses: number[] = [];
 
   await Promise.all(
     devices.map(async (device) => {
@@ -57,18 +58,22 @@ export async function sendAlert(devices: Device[], alert: Alert) {
           TTL: 3600, // an alert older than an hour is no longer news
           urgency: "high", // wake a phone that is dozing: a booking is worth it
         });
-        sent++;
+        reached.push(device.id);
       } catch (error) {
-        const status = (error as { statusCode?: number }).statusCode;
+        const status = (error as { statusCode?: number }).statusCode ?? 0;
         if (status === 404 || status === 410) gone.push(device.id);
-        else log.warn({ err: error, status }, "push alert failed");
+        else {
+          statuses.push(status);
+          log.warn({ err: error, status, endpoint: device.endpoint.slice(0, 60) }, "push alert failed");
+        }
       }
     }),
   );
 
   if (gone.length) await db.pushDevice.deleteMany({ where: { id: { in: gone } } }).catch(() => {});
-  if (sent) await db.pushDevice.updateMany({ where: { id: { in: devices.map((d) => d.id) } }, data: { lastSentAt: new Date() } }).catch(() => {});
-  return { sent, gone: gone.length };
+  // only the browsers that truly took it: a stamp on the others would say a device had been reached when it had not
+  if (reached.length) await db.pushDevice.updateMany({ where: { id: { in: reached } }, data: { lastSentAt: new Date() } }).catch(() => {});
+  return { sent: reached.length, gone: gone.length, refused: statuses.length, statuses, devices: devices.length };
 }
 
 /** "New booking · Yacht Charter" on the phone of every admin who turned alerts on */
