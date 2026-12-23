@@ -11,34 +11,72 @@ import { timeLabel } from "@/lib/booking";
 type Day = Record<string, Availability>;
 
 let day: Day = {};
-let asked: Promise<void> | null = null;
+let answered = 0;
+let asking: Promise<void> | null = null;
+let beat: ReturnType<typeof setInterval> | null = null;
 const watchers = new Set<() => void>();
 const tell = () => watchers.forEach((w) => w());
 
+/** how long an answer is taken as current: after this, the next thing to ask gets a fresh one */
+const FRESH = 20_000;
+/** how often an open page asks again, so the crew's change in the admin panel reaches a page nobody has touched */
+const EVERY = 45_000;
+
 async function ask() {
   try {
-    const answer = await fetch("/api/availability");
+    const answer = await fetch("/api/availability", { cache: "no-store" });
     const body = (await answer.json()) as { yachts?: Day };
     if (!answer.ok || !body.yachts) return;
+    answered = Date.now();
+    // the same answer again changes nothing on the page: only a real change is passed on
+    if (JSON.stringify(body.yachts) === JSON.stringify(day)) return;
     day = body.yachts;
     tell();
   } catch {
-    // no answer: nothing is claimed either way, and the next page asks again
+    // no answer: nothing is claimed either way, and the next ask tries again
+  } finally {
+    asking = null;
   }
 }
 
-/** Everyone showing a status shares one answer; the first to ask fetches it, the rest wait on the same request. */
+/** Ask, unless an answer from a moment ago will do (or one is already on its way); `now` to insist on a fresh one */
+function refresh(now = false) {
+  if (asking) return asking;
+  if (!now && Date.now() - answered < FRESH) return;
+  asking = ask();
+  return asking;
+}
+
+/**
+ * Everyone showing a status shares one answer. It is asked for again whenever it could have gone stale: a booking
+ * just made, the page opened or come back to, and every so often while it is open — the crew change a boat's status
+ * in the admin panel at any moment, and a page left open must not go on saying the old thing.
+ */
 function subscribe(onChange: () => void) {
   watchers.add(onChange);
-  asked ??= ask();
+  refresh();
   // a booking has just been made (the form and the chat both say so): what was free may not be any more
-  const again = () => {
-    asked = ask();
+  const again = () => void refresh(true);
+  // back to this tab, or back to this page in the history: the answer in hand may be from long before
+  const back = () => {
+    if (document.visibilityState === "visible") void refresh();
   };
   window.addEventListener("seaseekers:orders-changed", again);
+  document.addEventListener("visibilitychange", back);
+  window.addEventListener("focus", back);
+  window.addEventListener("pageshow", back);
+  beat ??= setInterval(back, EVERY);
   return () => {
     watchers.delete(onChange);
     window.removeEventListener("seaseekers:orders-changed", again);
+    document.removeEventListener("visibilitychange", back);
+    window.removeEventListener("focus", back);
+    window.removeEventListener("pageshow", back);
+    // the last one off the page stops the asking
+    if (watchers.size === 0 && beat) {
+      clearInterval(beat);
+      beat = null;
+    }
   };
 }
 
@@ -61,6 +99,7 @@ const TONE: Record<Availability["state"], string> = {
   held: "border-sky-600/30 bg-sky-600/10 text-sky-800",
   out: "border-amber-600/30 bg-amber-500/15 text-amber-800",
   full: "border-rose-600/30 bg-rose-600/10 text-rose-800",
+  fixing: "border-amber-600/30 bg-amber-500/15 text-amber-800",
   off: "border-(--rule) bg-(--bg) text-(--mute)",
 };
 const DOT: Record<Availability["state"], string> = {
@@ -68,6 +107,7 @@ const DOT: Record<Availability["state"], string> = {
   held: "bg-sky-600",
   out: "bg-amber-500",
   full: "bg-rose-600",
+  fixing: "bg-amber-500",
   off: "bg-(--mute)",
 };
 

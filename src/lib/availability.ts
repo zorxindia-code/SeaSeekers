@@ -20,6 +20,8 @@ export type BoatState =
   | "out"
   /** nothing left of today */
   | "full"
+  /** the crew have her in for repair */
+  | "fixing"
   /** the crew has taken it off the water: under repair, or not shown */
   | "off";
 
@@ -36,6 +38,7 @@ export const STATE_LABEL: Record<BoatState, string> = {
   held: "Waiting for confirmation",
   out: "Out on the water",
   full: "Booked for today",
+  fixing: "Under maintenance",
   off: "Not available",
 };
 
@@ -46,6 +49,7 @@ export function stateNote({ state, from, until }: Availability) {
     return from ? `Someone has asked for ${hoursLine(from, until)} today; our crew is confirming it` : "Someone has asked for her today; our crew is confirming it";
   if (state === "out") return until ? `Back at ${timeLabel(until)}; book from then or another day` : "Back later today";
   if (state === "full") return "Taken for the rest of today — choose another day";
+  if (state === "fixing") return "In for repair; our crew will tell you when she is back";
   return "Not taking bookings just now";
 }
 

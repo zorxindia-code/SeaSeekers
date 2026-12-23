@@ -42,7 +42,13 @@ export async function availabilityToday(): Promise<{ day: string; now: string; y
     for (const t of trips)
       byYacht.set(t.serviceSlug, [...(byYacht.get(t.serviceSlug) ?? []), { time: t.time, hours: t.hours, confirmed: t.status !== "NEW" }]);
     for (const [slug, theirs] of byYacht) yachts[slug] = stateOf(theirs, now);
-    for (const s of services) if (!s.boats.some((b) => b.status === "AVAILABLE")) yachts[s.slug] = { state: "off" };
+    // the crew's own word on the boats comes first, and it is said in their words: a yacht they have marked booked
+    // reads as booked, one in for repair reads as that, and the rest are simply not on offer
+    for (const s of services) {
+      if (s.boats.some((b) => b.status === "AVAILABLE")) continue;
+      const how = s.boats.some((b) => b.status === "BOOKED") ? "full" : s.boats.some((b) => b.status === "MAINTENANCE") ? "fixing" : "off";
+      yachts[s.slug] = { state: how };
+    }
   } catch {
     // without a database nothing is claimed: every yacht is shown as it was, with no word either way
   }
