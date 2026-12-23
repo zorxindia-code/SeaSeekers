@@ -39,6 +39,9 @@ const paths = {
   chevron: "m6 9 6 6 6-6",
   boat: "M3 15h18l-2.5 4.5h-13zM6 15V10h8l3 5M10 10V4.5l4.5 5.5",
   tag: "M3 12V4h8l10 10-8 8zM7.5 8.5h.01",
+  bell: "M12 3a6 6 0 0 1 6 6v4l2 3H4l2-3V9a6 6 0 0 1 6-6zM9.5 19a2.5 2.5 0 0 0 5 0",
+  bellOff: "M4 4l16 16M18 13V9a6 6 0 0 0-8.4-5.5M6 9v4l-2 3h13M9.5 19a2.5 2.5 0 0 0 5 0",
+  install: "M12 4v9M8 10l4 4 4-4M5 16v3h14v-3",
 };
 export type IconName = keyof typeof paths;
 

@@ -114,6 +114,7 @@ export default async function ServicePage({ params }: Props) {
                   priceUnit={service.priceUnit}
                   lengths={LENGTHS}
                   services={serviceOptions(categories)}
+                  maxGuests={Number(service.guests) > 0 ? Number(service.guests) : 0}
                 />
                 {/* what comes with the trip, in the room the booking card leaves */}
                 {service.points.length > 0 && (

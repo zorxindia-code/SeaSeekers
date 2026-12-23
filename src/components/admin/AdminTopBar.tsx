@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/components/studio/ui";
+import AdminAlerts from "./AdminAlerts";
 
 /** The bar above every admin page: search the bookings, see the new ones, who is signed in */
 export default function AdminTopBar({ name, newBookings }: { name: string; newBookings: number }) {
@@ -49,6 +50,8 @@ export default function AdminTopBar({ name, newBookings }: { name: string; newBo
             </span>
           )}
         </Link>
+        {/* the bell: alerts on this device, and installing the panel as an app */}
+        <AdminAlerts />
         <span className="flex items-center gap-2.5">
           <span aria-hidden className="grid size-9 place-items-center rounded-full bg-[#0d4a55] text-[0.75rem] font-semibold">
             {initials}

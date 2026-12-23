@@ -137,3 +137,17 @@ export const bookingMessage = (business: string, b: BookingText) =>
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+
+/**
+ * What a booking costs to make, to move and to call off, in the words the website says them in. They are written
+ * here once and shown wherever a trip is booked or changed, so the page, the chat and the orders list cannot drift
+ * apart on what was agreed.
+ */
+export const TERMS = {
+  advance: "35% of the total is paid in advance to confirm your booking.",
+  change: "Changing the day or the time after that costs 50% of the total.",
+  refund: "Cancelled bookings are not refunded.",
+} as const;
+
+/** The three of them in order, for a short note under a booking form */
+export const TERMS_LIST = [TERMS.advance, TERMS.change, TERMS.refund];

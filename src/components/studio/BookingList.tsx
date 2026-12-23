@@ -28,6 +28,8 @@ export type BookingRow = {
   chat: string;
   /** the cover of the card: the boat or service booked (the Bookings page adds it) */
   photo?: string;
+  /** what the customer has asked the trip to become, while nobody here has answered it yet */
+  asked: { when: string; duration: string; guests: number; message: string; at: string } | null;
 };
 
 /** The colour of the status on the cover */
@@ -127,7 +129,34 @@ function Booking({ b, onDelete }: { b: BookingRow; onDelete?: (id: string) => vo
           </Fact>
         </ul>
 
-        {b.message && <p className="mt-3 line-clamp-3 whitespace-pre-line rounded-[0.6rem] bg-ink/4 px-3 py-2 text-[0.8125rem] text-(--mute)">{b.message}</p>}
+        {b.message && <p className="mt-3 rounded-[0.6rem] bg-ink/4 px-3 py-2 text-[0.8125rem] leading-relaxed whitespace-pre-line text-(--mute)">{b.message}</p>}
+
+        {/* the customer wants another time. Nothing has moved: this is where it is decided */}
+        {b.asked && (
+          <div className="mt-3 rounded-[0.6rem] border border-(--accent)/35 bg-(--accent)/8 px-3 py-2.5">
+            <p className="text-[0.75rem] font-semibold tracking-wide text-(--accent) uppercase">Change asked for</p>
+            <p className="mt-1 text-[0.8125rem] leading-snug">
+              {b.asked.when} <span className="text-(--mute)">· {b.asked.duration}</span> · {b.asked.guests} {b.asked.guests === 1 ? "guest" : "guests"}
+            </p>
+            {b.asked.message && <p className="mt-1 text-[0.8125rem] leading-relaxed whitespace-pre-line text-(--mute)">{b.asked.message}</p>}
+            <p className="mt-1 text-[0.75rem] text-(--mute)">Asked {b.asked.at}. The trip above is unchanged.</p>
+            <p className="mt-2 flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => run("PATCH", { asked: "approve" }, `${b.ref}: the trip is moved`)}
+                className={`${SMALL} border-(--accent) text-(--accent)`}
+              >
+                <Icon name="check" className="size-4" />
+                Approve
+              </button>
+              <button type="button" disabled={busy} onClick={() => run("PATCH", { asked: "decline" }, `${b.ref}: the change is turned down`)} className={SMALL}>
+                <Icon name="close" className="size-4" />
+                Decline
+              </button>
+            </p>
+          </div>
+        )}
 
         <div className="mt-auto pt-4">
           <div className="flex gap-2">
@@ -135,8 +164,8 @@ function Booking({ b, onDelete }: { b: BookingRow; onDelete?: (id: string) => vo
               value={note}
               onChange={(e) => setNote(e.target.value)}
               maxLength={1000}
-              placeholder="Note for the crew"
-              aria-label={`Note for the crew, ${b.ref}`}
+              placeholder="Note for the client"
+              aria-label={`Note for the client, ${b.ref}`}
               className={`${INPUT} py-1.5! text-[0.8125rem]!`}
             />
             {note !== b.note && (

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { dubaiDay, HOURS, hoursLabel, MAX_GUESTS, time24 } from "@/lib/booking";
+import { dubaiDay, HOURS, hoursLabel, MAX_GUESTS, TERMS_LIST, time24 } from "@/lib/booking";
 import { BTN_GOLD, LINK } from "@/lib/motion";
 import { toast } from "@/lib/notify";
 import CountryCode from "./CountryCode";
@@ -13,6 +13,8 @@ type Props = {
   service: { slug: string; title: string };
   /** the yachts to choose from */
   yachts: string[];
+  /** how many guests the chosen boat takes; 0 when nobody has filled it in */
+  maxGuests?: number;
   /** hour packages: the lengths that can be booked, with their services; any length when there are none */
   packages?: Package[];
   /** the trip length to open with (chosen on the page) */
@@ -173,6 +175,7 @@ function BookingDialog({
   hours: asked,
   lengths: offered,
   picked: already = [],
+  maxGuests = 0,
   price = 0,
   priceUnit = "hour",
   chat,
@@ -180,6 +183,10 @@ function BookingDialog({
   boat,
   onClose,
 }: Props & { onClose: () => void }) {
+  // the boat holds what it holds: the form never offers a number the server would turn down, and says so at once
+  const seats = maxGuests > 0 ? Math.min(maxGuests, MAX_GUESTS) : MAX_GUESTS;
+  const [guests, setGuests] = useState(() => Math.min(4, maxGuests > 0 ? Math.min(maxGuests, MAX_GUESTS) : MAX_GUESTS));
+  const tooMany = guests > seats;
   const lengths: number[] = packages.length ? packages.map((p) => p.hours) : (offered?.length ? offered : [...HOURS]);
   const [hours, setHours] = useState(() => (asked && lengths.includes(asked) ? asked : lengths.includes(2) ? 2 : lengths[0]));
   // the services the chosen length offers, and which of them are wanted: what was picked on the page, to start with
@@ -232,6 +239,8 @@ function BookingDialog({
 
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    // more guests than the boat has seats: the message beside the field says so, and nothing is sent
+    if (tooMany) return;
     const form = e.currentTarget;
     const { phoneCode, phoneNumber, timeHour, timeMinute, timeHalf, ...data } = Object.fromEntries(new FormData(form)) as Record<string, string>;
     // the number with its country code: one written with its own + already (pasted) is kept as it is; the 0 that starts
@@ -334,7 +343,7 @@ function BookingDialog({
                 Thank you. Your booking number is <strong className="whitespace-nowrap font-semibold">{done.ref}</strong>.
               </p>
               <p className="mt-3 text-(--mute)">
-                Send us the WhatsApp message to finish: it opens with your details already written. Our crew confirms the time with you there.
+                Send us the WhatsApp message to finish: it opens with your details already written. Our captain confirms the time with you there.
               </p>
               <div className="mt-7 flex flex-wrap items-center gap-x-8 gap-y-4">
                 <a href={done.whatsapp || chat} target="_blank" rel="noopener noreferrer" className={BTN_GOLD}>
@@ -446,12 +455,31 @@ function BookingDialog({
                   </div>
                 )}
                 <Field label="Guests" name="guests" errors={errors}>
-                  <input {...field("guests")} type="number" inputMode="numeric" min={1} max={MAX_GUESTS} step={1} defaultValue={4} required />
+                  <input
+                    {...field("guests")}
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={seats}
+                    step={1}
+                    defaultValue={Math.min(4, seats)}
+                    onChange={(e) => setGuests(Number(e.currentTarget.value))}
+                    aria-invalid={Boolean(errors.guests) || tooMany}
+                    required
+                  />
+                  {/* said the moment the number is typed, not after the booking is sent */}
+                  {tooMany ? (
+                    <span role="alert" className="mt-1.5 block text-[0.8125rem] leading-relaxed text-[#b3261e]">
+                      This boat has {seats} seats. {guests} guests cannot be booked on it — write to us on WhatsApp and we will see what we can do.
+                    </span>
+                  ) : (
+                    maxGuests > 0 && <span className="mt-1.5 block text-[0.8125rem] text-(--mute)">This boat takes {seats} guests.</span>
+                  )}
                 </Field>
                 {/* the boat is chosen on the page ("Available boats"), not in the form: it goes with the booking */}
                 <input type="hidden" name="yacht" value={chosen && yachts.includes(chosen) ? chosen : yachts.length === 1 ? yachts[0] : ""} />
                 <Field label="Anything else?" name="message" errors={errors} optional wide>
-                  <textarea {...field("message")} rows={3} maxLength={1000} placeholder="Occasion, addons, pickup point…" />
+                  <textarea {...field("message")} rows={3} maxLength={1000} placeholder="Occasion, addons, pickup point…" className={`${INPUT} max-h-80 min-h-24 resize-y`} />
                 </Field>
               </div>
               {/* for programs that fill in every field; people do not see it */}
@@ -468,7 +496,16 @@ function BookingDialog({
                   </a>
                 </p>
               )}
-              <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
+              {/* what is agreed by booking: said here, before the booking is made, not afterwards */}
+              <ul className="mt-6 space-y-1.5 rounded-xl border border-(--rule) bg-(--bg) px-4 py-3 text-[0.8125rem] leading-relaxed text-(--mute)">
+                {TERMS_LIST.map((line) => (
+                  <li key={line} className="flex gap-2">
+                    <span aria-hidden className="mt-[0.45em] size-1 shrink-0 rounded-full bg-(--mute)" />
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
                 <button type="submit" disabled={busy} className={`${BTN_GOLD} disabled:opacity-60`}>
                   {busy ? "Sending…" : "Send booking"}
                 </button>

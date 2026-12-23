@@ -195,13 +195,23 @@ export function ChosenBookNow(props: {
   lengths?: number[];
   /** the services already added on the page, by address */
   picked?: string[];
+  /** how many guests the yacht page says at most, when no boat says it itself */
+  maxGuests?: number;
   /** the price of the yacht and what it is for, to work out what the trip comes to */
   price?: number;
   priceUnit?: string;
 }) {
   const { chosen, hours } = use(Context);
-  // nothing chosen yet: the length the packages show first
-  return <BookNow {...props} chosen={chosen?.name} boat={chosen?.id} hours={hours ?? props.packages?.[0]?.hours} />;
+  // nothing chosen yet: the length the packages show first, and what the yacht page says about guests
+  return (
+    <BookNow
+      {...props}
+      chosen={chosen?.name}
+      boat={chosen?.id}
+      maxGuests={chosen?.capacity || props.maxGuests || 0}
+      hours={hours ?? props.packages?.[0]?.hours}
+    />
+  );
 }
 
 /** The trip length chosen in the hour packages, and how to choose one */

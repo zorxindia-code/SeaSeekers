@@ -35,7 +35,7 @@ export default async function OrdersPage() {
                     <p className="t-lead text-(--mute)">
                       {canSignIn
                         ? "Sign in with the Google account you booked with, and every trip you have booked is here with how it is going."
-                        : "Bookings are kept under the phone number you gave us. Write to us on WhatsApp and our crew will tell you where yours stands."}
+                        : "Bookings are kept under the phone number you gave us. Write to us on WhatsApp and our captain will tell you where yours stands."}
                     </p>
                     {canSignIn && (
                       <p className="mt-5">

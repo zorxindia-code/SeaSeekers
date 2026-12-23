@@ -54,10 +54,10 @@ export function stateNote({ state, from, until, next }: Availability) {
     return next ? `Free to book today; next out on ${dayLabel(next)}` : "Free to book today";
   }
   if (state === "held")
-    return from ? `Someone has asked for ${hoursLine(from, until)} today; our crew is confirming it` : "Someone has asked for her today; our crew is confirming it";
+    return from ? `Someone has asked for ${hoursLine(from, until)} today; our captain is confirming it` : "Someone has asked for her today; our captain is confirming it";
   if (state === "out") return until ? `Back at ${timeLabel(until)}; book from then or another day` : "Back later today";
   if (state === "full") return "Taken for the rest of today — choose another day";
-  if (state === "fixing") return "In for repair; our crew will tell you when she is back";
+  if (state === "fixing") return "In for repair; our captain will tell you when she is back";
   return "Not taking bookings just now";
 }
 

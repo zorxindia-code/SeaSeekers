@@ -1,6 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import type { BoatRow, PublicBoat } from "@/lib/boats";
+import type { Bookable, BoatRow, PublicBoat } from "@/lib/boats";
 import { yachtsFor, type Service } from "@/lib/services";
 import { ApiError } from "./api";
 import { db } from "./db";
@@ -78,6 +78,25 @@ export async function availableBoats(service: string): Promise<PublicBoat[]> {
   }
 }
 
+/**
+ * The most guests each service can take, by its address: the roomiest of its available boats. For the chat, which
+ * offers one number for a whole service before any boat is chosen. Empty for a service whose boats say nothing.
+ */
+export async function seatsByService(): Promise<Record<string, number>> {
+  "use cache";
+  cacheTag(SITE_TAG);
+  try {
+    const rows = await db.boat.findMany({ where: { status: "AVAILABLE" }, select: { capacity: true, service: { select: { slug: true } } } });
+    cacheLife(UNTIL_CHANGED);
+    const most: Record<string, number> = {};
+    for (const { capacity, service } of rows) if (service && capacity > 0) most[service.slug] = Math.max(most[service.slug] ?? 0, capacity);
+    return most;
+  } catch {
+    cacheLife(RETRY); // without a database: no limit of its own, and look again soon
+    return {};
+  }
+}
+
 /** The next free place at the end of a service's list */
 export async function nextOrder(service: string) {
   const last = await db.boat.findFirst({ where: { service: { slug: service } }, orderBy: { sortOrder: "desc" }, select: { sortOrder: true } });
@@ -94,8 +113,18 @@ export async function serviceIdOf(slug: string) {
   return service.id;
 }
 
+/**
+ * What a booking may choose: the available boats of the service, else its yachts as before. Each with its seats —
+ * the boat's own capacity from the Boats page, or, when that is not filled in, what the yacht page says ("Guests").
+ */
+export async function bookable(service: Service, site: Site): Promise<Bookable[]> {
+  const page = Number(service.guests) > 0 ? Number(service.guests) : 0;
+  const boats = await availableBoats(service.slug);
+  if (boats.length) return boats.map((b) => ({ name: b.name, seats: b.capacity > 0 ? b.capacity : page }));
+  return yachtsFor(service, site).map((y) => ({ name: y.title, seats: page }));
+}
+
 /** The names a booking may choose from: the available boats of the service, else its yachts as before */
 export async function bookableNames(service: Service, site: Site) {
-  const boats = await availableBoats(service.slug);
-  return boats.length ? boats.map((b) => b.name) : yachtsFor(service, site).map((y) => y.title);
+  return (await bookable(service, site)).map((b) => b.name);
 }

@@ -44,6 +44,17 @@ const row = (b: Omit<Prisma.BookingModel, "customerId">): BookingRow => ({
   note: b.note,
   received: when.format(b.createdAt),
   chat: international(b.phone),
+  // a change the customer has asked for: the trip has not moved, and it will not until it is approved here
+  asked:
+    b.askedAt && b.askedDate && b.askedTime && b.askedHours !== null && b.askedGuests !== null
+      ? {
+          when: `${dayLabel(b.askedDate.toISOString().slice(0, 10))}, ${timeLabel(b.askedTime)}`,
+          duration: hoursLabel(b.askedHours),
+          guests: b.askedGuests,
+          message: b.askedNote ?? "",
+          at: when.format(b.askedAt),
+        }
+      : null,
 });
 
 /** What the crew has taken off their list is left out of their own pages, and kept for the customer */

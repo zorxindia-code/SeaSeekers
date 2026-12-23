@@ -74,3 +74,40 @@ restart of the server (it refreshes its pages once when it starts).
 
 A session ends after 12 hours, or after 2 hours without a request. After ten wrong passwords for one
 email from one address, that address has to wait 15 minutes.
+
+## The admin panel as an app (PWA)
+
+`/admin` — and only `/admin` — can be installed as an app on a phone, a tablet or a desktop. The website itself is
+untouched: it keeps `src/app/manifest.ts` (`display: "browser"`) and has no service worker.
+
+| Part | Where |
+| --- | --- |
+| The app's own manifest (scope and start address `/admin`) | `src/app/admin-app.webmanifest/route.ts` |
+| Pointed at from the admin pages only | `src/app/admin/(app)/layout.tsx` (`metadata.manifest`) |
+| Service worker: notifications, the tone, one offline page. Registered for the scope `/admin` | `public/admin-sw.js` |
+| The bell: alerts on or off for this browser, a test alert, "Install the admin app" | `src/components/admin/AdminAlerts.tsx` |
+| Sending an alert, and forgetting a browser the push service no longer knows | `src/lib/server/push.ts` |
+| Turning alerts on, off, and the test (admins only) | `src/app/api/studio/push/route.ts` |
+| One row per browser that asked for alerts | `PushDevice` in `prisma/schema.prisma` |
+
+### Booking alerts
+
+A booking sent from the website tells every admin who turned alerts on, after the customer has their answer (`after()`
+in `src/app/api/bookings/route.ts`): a push service that is slow or down can never hold up or fail a booking.
+
+Make the two keys once and put them in `.env` (both are needed; without them the panel says alerts are not set up):
+
+```bash
+npx web-push generate-vapid-keys --json
+```
+
+Alerts are turned on per browser, by the person using it: the bell in the top bar asks the browser for permission and
+keeps the subscription under that admin's name. Turning them off there removes it again.
+
+**The sound.** When the panel is open, the page itself plays a short tone. When it is closed, the device plays its own
+notification sound — no browser lets a website choose the sound of a notification it is not watching. On a phone, pick
+the tone in the system's notification settings for the browser or the installed app.
+
+**iPhone and iPad.** Alerts need iOS 16.4 or later, and the panel has to be added to the Home Screen first (Share →
+Add to Home Screen); Safari does not allow them for an ordinary tab. On Android, Windows and macOS the browser is enough,
+installed or not.

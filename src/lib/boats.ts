@@ -40,3 +40,16 @@ export type BoatRow = {
 
 /** What a visitor sees of a boat */
 export type PublicBoat = Omit<BoatRow, "status" | "sortOrder" | "serviceSlug">;
+
+/** A boat a booking may choose, and how many people it takes. 0 seats: nobody has said, so nothing is refused. */
+export type Bookable = { name: string; seats: number };
+
+/**
+ * How many people a booking may be for: the seats of the boat they chose, or — with no boat chosen — those of the
+ * roomiest one, which is the most the service can take at all. 0 means no limit was ever set, and nothing is refused.
+ */
+export function seatsFor(boats: Bookable[], yacht: string): number {
+  const chosen = yacht ? boats.find((b) => b.name === yacht) : undefined;
+  if (chosen) return chosen.seats;
+  return boats.length ? Math.max(...boats.map((b) => b.seats)) : 0;
+}

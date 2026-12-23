@@ -71,6 +71,14 @@ const nextConfig: NextConfig = {
         { key: "X-Frame-Options", value: "DENY" },
       ],
     },
+    {
+      // the worker of the admin app: never kept, so a new one is picked up as soon as it is deployed
+      source: "/admin-sw.js",
+      headers: [
+        { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+        { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+      ],
+    },
     ...(dev ? [] : ["/hero/:path*", "/site/:path*"].map((source) => ({ source, headers: pictures }))),
     ...(dev
       ? []

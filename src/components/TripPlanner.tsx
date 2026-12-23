@@ -30,9 +30,11 @@ type Props = {
   lengths: number[];
   /** every service, offered when the yacht has no packages at all */
   services: PackageService[];
+  /** how many guests this yacht takes at most, when no boat of its own says it */
+  maxGuests?: number;
 };
 
-export default function TripPlanner({ service, yachts, chat, packages, price, priceUnit, lengths, services: all = [] }: Props) {
+export default function TripPlanner({ service, yachts, chat, packages, price, priceUnit, lengths, services: all = [], maxGuests = 0 }: Props) {
   const [chosenHours, setHours] = useChosenHours();
   const [picked, setPicked] = useState<Record<string, boolean>>({});
 
@@ -95,13 +97,14 @@ export default function TripPlanner({ service, yachts, chat, packages, price, pr
           price={price}
           priceUnit={priceUnit}
           lengths={lengths}
+          maxGuests={maxGuests}
           picked={chosen.map((s) => s.slug)}
         />
         <a href={chat} target="_blank" rel="noopener noreferrer" className={LINK}>
           Ask on WhatsApp
         </a>
       </div>
-      <p className="mt-3 text-[0.8125rem] leading-relaxed text-(--mute)">Our crew confirms the time and the final price with you.</p>
+      <p className="mt-3 text-[0.8125rem] leading-relaxed text-(--mute)">Our captain confirms the time and the final price with you.</p>
     </div>
   );
 }

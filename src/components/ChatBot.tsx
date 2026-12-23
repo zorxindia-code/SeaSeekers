@@ -6,9 +6,9 @@ import BoatStatus, { readAvailability, statusText } from "@/components/BoatStatu
 import CloudinaryImage from "@/components/CloudinaryImage";
 import { Check } from "@/components/Icons";
 import { stateNote } from "@/lib/availability";
-import { dayLabel, dubaiDay, endTime, hoursLabel, spanLabel, time24, timeLabel } from "@/lib/booking";
+import { dayLabel, dubaiDay, endTime, hoursLabel, spanLabel, TERMS_LIST, time24, timeLabel } from "@/lib/booking";
 import { servicesFor } from "@/lib/categories";
-import { chatNote, lengthsOf, occasionsOf, OCCASIONS, OTHER_OCCASION, totalOf, type ChatData, type ChatPhoto, type ChatYacht } from "@/lib/chat";
+import { chatNote, lengthsOf, NO_OCCASION, OCCASIONS, OTHER_OCCASION, totalOf, type ChatData, type ChatPhoto, type ChatYacht } from "@/lib/chat";
 
 // The chat at the right edge of the website: it welcomes a visitor, shows the yachts and what each one costs, works
 // out the trip with them and books it. There is no outside service behind it — every answer comes from the yachts and
@@ -228,7 +228,20 @@ const FIELD =
  * offers would otherwise open as a sheet taller than the chat itself; here it is as tall as a few lines and scrolls,
  * on its own thin bar, the same on a phone, a tablet and a desktop.
  */
-function Picker({ value, onPick, options, label }: { value: string; onPick: (v: string) => void; options: string[]; label: string }) {
+function Picker({
+  value,
+  onPick,
+  options,
+  label,
+  placeholder,
+}: {
+  value: string;
+  onPick: (v: string) => void;
+  options: string[];
+  label: string;
+  /** what stands in the box while nothing is picked, for a question that may be left unanswered */
+  placeholder?: string;
+}) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -252,7 +265,7 @@ function Picker({ value, onPick, options, label }: { value: string; onPick: (v: 
         aria-label={label}
         className={`${FIELD} flex w-full items-center justify-between gap-2 text-left`}
       >
-        <span className="min-w-0 flex-1 truncate font-medium">{value}</span>
+        <span className={`min-w-0 flex-1 truncate ${value ? "font-medium" : "text-(--mute)"}`}>{value || placeholder}</span>
         <svg viewBox="0 0 24 24" aria-hidden className={`size-4 shrink-0 text-(--mute) transition-transform ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
           <path d="m6 9 6 6 6-6" />
         </svg>
@@ -301,7 +314,7 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
   const [minute, setMinute] = useState(0);
   const [half, setHalf] = useState<"AM" | "PM">("PM");
   const [guests, setGuests] = useState(0);
-  const [occasion, setOccasion] = useState(OCCASIONS[0]);
+  const [occasion, setOccasion] = useState(NO_OCCASION);
   const [note, setNote] = useState("");
   /** the photo being looked at large, and the set it belongs to; null while none is open */
   const [shot, setShot] = useState<{ photos: ChatPhoto[]; at: number } | null>(null);
@@ -343,7 +356,7 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
     setDate("");
     setTime("");
     setGuests(0);
-    setOccasion(OCCASIONS[0]);
+    setOccasion(NO_OCCASION);
     setNote("");
     setShot(null);
     setName("");
@@ -387,7 +400,7 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
       setDate(kept.date);
       setTime(kept.time);
       setGuests(kept.guests);
-      setOccasion(kept.occasion || OCCASIONS[0]);
+      setOccasion(kept.occasion || NO_OCCASION);
       setNote(kept.note ?? "");
       setOnPage(true);
       if (kept.open && !shut) setOpen(true);
@@ -499,7 +512,7 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
     setDate("");
     setTime("");
     setGuests(0);
-    setOccasion(OCCASIONS[0]);
+    setOccasion(NO_OCCASION);
     setNote("");
     setShot(null);
     setName("");
@@ -515,10 +528,8 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
   const offered = useMemo(() => (yacht ? servicesFor(yacht.packages, hours) : []), [yacht, hours]);
   const chosen = useMemo(() => offered.filter((s) => picked[s.slug]), [offered, picked]);
   const total = yacht && hours ? totalOf(yacht, hours, chosen) : 0;
-  /** what the day may be for: the services the admin keeps, with their own words at the end */
-  const occasions = useMemo(() => occasionsOf(data), [data]);
   /** the one in hand, held to the list: what was kept from another page may not be offered here any more */
-  const forToday = occasions.includes(occasion) ? occasion : occasions[0];
+  const forToday = OCCASIONS.includes(occasion) ? occasion : NO_OCCASION;
   /** what the day is for: the one picked off the list, or what they wrote when none of them fits */
   const forWhat = forToday === OTHER_OCCASION ? note.trim() || OTHER_OCCASION : forToday;
   /** anything else they wanted us to know; when they wrote the occasion themselves it is the occasion, not an aside */
@@ -566,7 +577,7 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
       { from: "you", text: "Yes, show me the photos" },
       yacht.photos.length
         ? { from: "bot", text: `Here she is. Tap a photo to see it large.`, photos: yacht.photos }
-        : { from: "bot", text: "I have no photos of this one to hand — our crew will send them to you on WhatsApp." },
+        : { from: "bot", text: "I have no photos of this one to hand — our captain will send them to you on WhatsApp." },
       { from: "bot", text: "How long would you like to be out?" },
     );
     setStep("hours");
@@ -611,14 +622,18 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
       { from: "you", text: `${n} guests` },
       {
         from: "bot",
-        text: `${yacht.title}, ${hoursLabel(hours)}\n${dayLabel(date)}, ${spanLabel(time, hours)}\n${n} guests · ${forWhat}${total > 0 ? `\nTotal: ${money(total)}` : ""}\n\nYour name and number, and I will send it to the crew.`,
+        text: `${yacht.title}, ${hoursLabel(hours)}\n${dayLabel(date)}, ${spanLabel(time, hours)}\n${n} guests${forWhat ? ` · ${forWhat}` : ""}${total > 0 ? `\nTotal: ${money(total)}` : ""}`,
+      },
+      {
+        from: "bot",
+        text: `${TERMS_LIST.join("\n")}\n\nYour name and number, and I will send it to the captain.`,
       },
     );
     setStep("who");
   };
 
   const chooseOccasion = () => {
-    say({ from: "you", text: [forWhat, extraNote].filter(Boolean).join(" — ") }, { from: "bot", text: "Would you like to see the photos first?" });
+    say({ from: "you", text: [forWhat, extraNote].filter(Boolean).join(" — ") || "Not sure yet" }, { from: "bot", text: "Would you like to see the photos first?" });
     setStep("photos");
   };
 
@@ -628,7 +643,7 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
       [
         `Hello, I would like to book ${yacht?.title ?? "a yacht"}.`,
         `${dayLabel(date)} · ${spanLabel(time, hours)} (${hoursLabel(hours)})`,
-        `${guests} guests · ${forWhat}`,
+        `${guests} guests${forWhat ? ` · ${forWhat}` : ""}`,
         extraNote,
         chosen.length ? `With: ${chosen.map((s) => s.title).join(", ")}` : "",
         total > 0 ? `Total on the website: ${money(total)}` : "",
@@ -685,7 +700,7 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
         setBooked({ ref: "", whatsapp: href });
         say(mine, {
           from: "bot",
-          text: `${body.error || "I could not keep the booking just now"} — so the whole trip is written out in a WhatsApp message instead.\n${opened ? "Send it" : "Tap the button below to send it"} and our crew will take it from there.`,
+          text: `${body.error || "I could not keep the booking just now"} — so the whole trip is written out in a WhatsApp message instead.\n${opened ? "Send it" : "Tap the button below to send it"} and our captain will take it from there.`,
         });
         setStep("done");
         return;
@@ -697,7 +712,7 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
       window.dispatchEvent(new CustomEvent("seaseekers:orders-changed"));
       say(mine, {
         from: "bot",
-        text: `Your booking is ${body.ref}, and these hours are now held for you — the yacht reads "waiting for confirmation" until our crew says yes.\n${opened ? "WhatsApp is open with it — send the message" : "Send it to us on WhatsApp"} and they will confirm the time and the final price.`,
+        text: `Your booking is ${body.ref}, and these hours are now held for you — the yacht reads "waiting for confirmation" until our captain says yes.\n${opened ? "WhatsApp is open with it — send the message" : "Send it to us on WhatsApp"} and they will confirm the time and the final price.`,
       });
       setStep("done");
     } catch {
@@ -706,7 +721,7 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
       setBooked({ ref: "", whatsapp: href });
       say(mine, {
         from: "bot",
-        text: `We could not reach us just now — so the whole trip is written out in a WhatsApp message instead.\n${opened ? "Send it" : "Tap the button below to send it"} and our crew will take it from there.`,
+        text: `We could not reach us just now — so the whole trip is written out in a WhatsApp message instead.\n${opened ? "Send it" : "Tap the button below to send it"} and our captain will take it from there.`,
       });
       setStep("done");
     } finally {
@@ -811,7 +826,7 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
                     onClick={() => {
                       // the next page asks more briefly instead of saying all this again
                       sessionStorage.setItem(PASSED, "1");
-                      say({ from: "you", text: "No" }, { from: "bot", text: "No trouble at all. Our crew is on WhatsApp whenever you need us." });
+                      say({ from: "you", text: "No" }, { from: "bot", text: "No trouble at all. Our captain is on WhatsApp whenever you need us." });
                       setStep("done");
                     }}
                   >
@@ -998,7 +1013,7 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
               {step === "occasion" && (
                 /* what the day is for: one of the things the crew sets a boat up for, or their own words */
                 <div className="grid gap-2">
-                  <Picker value={forToday} onPick={setOccasion} options={occasions} label="What the trip is for" />
+                  <Picker value={forToday} onPick={setOccasion} options={OCCASIONS} placeholder="What is the day for?" label="What the trip is for" />
                   <input
                     value={note}
                     onChange={(e) => setNote(e.target.value)}

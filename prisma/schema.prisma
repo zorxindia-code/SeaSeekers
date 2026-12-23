@@ -23,6 +23,24 @@ model User {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   sessions     Session[]
+  pushDevices  PushDevice[]
+}
+
+/// One browser (phone, laptop, installed admin app) that has turned booking alerts on. `endpoint` is the address the
+/// browser's own push service gave it; the two keys encrypt what is sent, so the push service cannot read it. A device
+/// the push service has forgotten is deleted the next time an alert to it is refused.
+model PushDevice {
+  id         String    @id @default(uuid()) @db.Char(36)
+  endpoint   String    @unique @db.VarChar(500)
+  p256dh     String    @db.VarChar(200)
+  auth       String    @db.VarChar(100)
+  userId     String    @db.Char(36)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent  String?   @db.VarChar(300)
+  createdAt  DateTime  @default(now())
+  lastSentAt DateTime?
+
+  @@index([userId])
 }
 
 /// One row per signed-in browser. The cookie holds the session id; only its SHA-256 is kept here.
@@ -121,6 +139,14 @@ model Booking {
   guests       Int
   message      String        @default("") @db.VarChar(1000)
   status       BookingStatus @default(NEW)
+  /// The change the customer has asked for and the crew have not answered yet. The booking itself is left as it is
+  /// until they approve it: a trip the crew are holding does not move under them. Null throughout: nothing asked.
+  askedDate    DateTime?     @db.Date
+  askedTime    String?       @db.VarChar(5)
+  askedHours   Int?
+  askedGuests  Int?
+  askedNote    String?       @db.VarChar(1000)
+  askedAt      DateTime?
   /// for the crew only
   note         String        @default("") @db.VarChar(1000)
   /// when the crew took it off their own list. The customer keeps seeing it on /orders: a booking they made is not

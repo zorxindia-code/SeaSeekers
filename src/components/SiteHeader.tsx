@@ -4,6 +4,7 @@ import FloatingSocial from "@/components/FloatingSocial";
 import Header from "@/components/Header";
 import PreviewBar from "@/components/PreviewBar";
 import { chatData } from "@/lib/chat";
+import { seatsByService } from "@/lib/server/boats";
 import { publishedCategories } from "@/lib/server/categories";
 import { company } from "@/lib/content";
 import { whatsapp } from "@/lib/links";
@@ -14,7 +15,7 @@ import type { Site } from "@/lib/server/site";
  * something is published, so this is written into each page ahead of time rather than fetched while someone waits.
  */
 async function Chat({ site }: { site: Site }) {
-  const data = chatData(site, await publishedCategories());
+  const data = chatData(site, await publishedCategories(), await seatsByService());
   return <ChatBot data={data} whatsapp={whatsapp(site.content.business)} />;
 }
 

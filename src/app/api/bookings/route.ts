@@ -1,4 +1,5 @@
 import { randomInt } from "node:crypto";
+import { after } from "next/server";
 import { bookingMessage, dubaiDay } from "@/lib/booking";
 import { whatsapp } from "@/lib/links";
 import { ApiError, body, clientIp, openRoute } from "@/lib/server/api";
@@ -6,10 +7,12 @@ import { getCustomer, googleLogin } from "@/lib/server/customer";
 import { db } from "@/lib/server/db";
 import { log } from "@/lib/server/log";
 import { sameOrigin } from "@/lib/server/origin";
+import { alertNewBooking } from "@/lib/server/push";
 import { refreshBookings } from "@/lib/server/refresh";
 import { publishedSite } from "@/lib/server/site";
 import { bookingSchema } from "@/lib/server/validate";
-import { bookableNames } from "@/lib/server/boats";
+import { seatsFor } from "@/lib/boats";
+import { bookable } from "@/lib/server/boats";
 import { getService } from "@/lib/services";
 
 const MINUTE = 60 * 1000;
@@ -35,8 +38,15 @@ export const POST = openRoute(async (request) => {
   const site = await publishedSite();
   const service = getService(site, data.service);
   if (!service) throw new ApiError(422, "This service is not offered any more");
-  if (data.yacht && !(await bookableNames(service, site)).includes(data.yacht))
+  const boats = await bookable(service, site);
+  if (data.yacht && !boats.some((b) => b.name === data.yacht))
     throw new ApiError(422, "Some fields need another look", { yacht: "Choose one from the list" });
+  // a boat holds what it holds: one more guest than there are seats is turned down here, not found out at the marina
+  const seats = seatsFor(boats, data.yacht);
+  if (seats > 0 && data.guests > seats)
+    throw new ApiError(422, "Some fields need another look", {
+      guests: `${data.yacht || service.title} takes ${seats} guests. For more, write to us on WhatsApp.`,
+    });
   // a yacht with hour packages is booked for one of them (the form offers only those)
   const lengths = (service.packages ?? []).map((p) => Number(p.hours));
   if (lengths.length && !lengths.includes(data.hours))
@@ -73,6 +83,20 @@ export const POST = openRoute(async (request) => {
   const { ref, id } = await create(record);
   log.info({ bookingId: id, ref }, "booking received");
   refreshBookings(); // the admin panel shows it on its next page
+  // and the admins who turned alerts on hear of it on their phone. After the answer, never before it: a push service
+  // that is slow or down must not keep a customer waiting, and must not fail a booking that is already saved.
+  after(() =>
+    alertNewBooking({
+      ref,
+      name: rest.name,
+      serviceTitle: service.title,
+      yacht: rest.yacht,
+      date,
+      time: rest.time,
+      hours: rest.hours,
+      guests: rest.guests,
+    }),
+  );
   const { business } = site.content;
   const text = bookingMessage(business.name, { ...rest, ref, date, serviceTitle: service.title });
   return { ref, whatsapp: `${whatsapp(business)}&text=${encodeURIComponent(text)}` };

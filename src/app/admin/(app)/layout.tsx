@@ -6,7 +6,15 @@ import { withUser } from "@/lib/server/session";
 
 // Every page here depends on who is signed in: wait for the session instead of streaming around it
 export const instant = false;
-export const metadata: Metadata = { title: { default: "Admin Panel", template: "%s | Admin Panel" }, robots: { index: false, follow: false } };
+// The panel is also an app: its own manifest (src/app/admin-app.webmanifest), which only these pages point at. The
+// website keeps the manifest of src/app/manifest.ts and stays an ordinary website — nothing outside /admin changes.
+export const metadata: Metadata = {
+  title: { default: "Admin Panel", template: "%s | Admin Panel" },
+  robots: { index: false, follow: false },
+  manifest: "/admin-app.webmanifest",
+  applicationName: "Sea Seakers Admin",
+  appleWebApp: { capable: true, title: "SS Admin", statusBarStyle: "black-translucent" },
+};
 
 /** The admin panel: for admins only. SEO specialists work in /studio. A dark frame (menu and top bar) around a light page. */
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

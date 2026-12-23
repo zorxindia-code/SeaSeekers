@@ -112,7 +112,12 @@ export default async function TourPage({ params }: Props) {
                   )}
                   <div className="mt-9 flex flex-wrap items-center gap-x-8 gap-y-4">
                     {service ? (
-                      <BookNow service={{ slug: service.slug, title }} yachts={await bookableNames(service, site)} chat={book(business, title)} />
+                      <BookNow
+                        service={{ slug: service.slug, title }}
+                        yachts={await bookableNames(service, site)}
+                        maxGuests={Number(service.guests) > 0 ? Number(service.guests) : 0}
+                        chat={book(business, title)}
+                      />
                     ) : (
                       <a href={book(business, title)} {...out} className={LINK}>
                         Book on WhatsApp

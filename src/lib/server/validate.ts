@@ -273,7 +273,12 @@ export const orderPatchSchema = z.strictObject({
 });
 
 export const bookingPatchSchema = z
-  .strictObject({ status: z.enum(STATUSES), note: oneLine(1000, true) })
+  .strictObject({
+    status: z.enum(STATUSES),
+    note: oneLine(1000, true),
+    /** the crew's answer to a change the customer asked for: taken onto the booking, or turned down */
+    asked: z.enum(["approve", "decline"]),
+  })
   .partial()
   .refine((v) => Object.keys(v).length > 0, "Nothing to change");
 

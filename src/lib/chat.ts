@@ -16,33 +16,17 @@ export const LENGTHS = [1, 2, 3, 4, 6, 24];
 export const TIMES = ["09:00", "10:00", "11:00", "12:00", "14:00", "15:00", "16:00", "17:00", "18:00", "20:00"];
 
 /**
- * What a trip is for, asked before the name and the number. The crew reads it with the booking and brings what the
- * day needs — a cake, flowers, a photographer. The last one opens a box to write in, for anything not on the list.
- *
- * The list itself is the admin's own Services page: what the crew offers is what the chat asks about, so a new one
- * added there is offered here with nothing to change in the code. These are what it falls back on while that page is
- * empty — a website with no services yet still asks the question.
+ * What the day is for, asked as soon as a yacht is chosen. These are occasions, not the things the crew bring: a jet
+ * ski, flowers or a photographer are services, picked further down once the hours are set, and listing them here too
+ * only asked the same question twice. The last one opens a box to write in, for a day that is none of these.
  */
-export const OCCASIONS = [
-  "A day out on the water",
-  "Birthday party",
-  "Party & celebration",
-  "Anniversary",
-  "Marriage proposal",
-  "Pre-wedding shoot",
-  "Honeymoon",
-  "Photo or video shoot",
-  "Corporate event",
-  "Family day out",
-  "Fishing trip",
-  "Something else",
-];
+export const OCCASIONS = ["Birthday party", "Party & celebration", "Wedding shoot", "Pre-wedding shoot", "Fishing trip", "Something else"];
+
 /** the one that asks for it in their own words */
 export const OTHER_OCCASION = OCCASIONS[OCCASIONS.length - 1];
 
-/** What the chat offers as the occasion: the services the admin keeps, and their own words at the end of the list */
-export const occasionsOf = (data: ChatData) =>
-  data.services.length ? [...data.services.map((s) => s.title), OTHER_OCCASION] : OCCASIONS;
+/** nothing picked yet: the question stands, and a booking can go without an answer to it */
+export const NO_OCCASION = "";
 
 /** A photo of a yacht as the chat shows it: where it is, and what it shows for anyone who cannot see it */
 export type ChatPhoto = { src: string; alt: string };
@@ -73,7 +57,7 @@ export type ChatData = {
 };
 
 /** Everything the chat shows, read from the published website and the services table */
-export function chatData(site: Site, categories: CategoryRow[] = []): ChatData {
+export function chatData(site: Site, categories: CategoryRow[] = [], seats: Record<string, number> = {}): ChatData {
   return {
     services: serviceOptions(categories),
     yachts: servicesOf(site).map((s) => ({
@@ -85,7 +69,8 @@ export function chatData(site: Site, categories: CategoryRow[] = []): ChatData {
       price: priceOf(s)?.value ?? 0,
       priceUnit: s.priceUnit,
       fullDay: Number(s.fullDayPrice) > 0 ? Number(s.fullDayPrice) : 0,
-      guests: Number(s.guests) > 0 ? Number(s.guests) : 0,
+      // the roomiest boat of the service, when its boats say; else what the yacht page says
+      guests: seats[s.slug] || (Number(s.guests) > 0 ? Number(s.guests) : 0),
       crew: s.crew ?? "",
       points: s.points ?? [],
       packages: packagesOf(s.packages, categories),
