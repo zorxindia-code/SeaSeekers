@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ViewTransition } from "react";
+import BoatStatus from "@/components/BoatStatus";
 import { CardArrow } from "@/components/Icons";
 import { Tagged } from "@/components/Title";
 import type { Site } from "@/lib/server/site";
@@ -34,6 +35,8 @@ export default function ServiceCard({
           </Tagged>
           <CardArrow />
         </div>
+        {/* whether she can go out today, on the photo itself, so it is seen before the card is opened */}
+        <BoatStatus slug={s.slug} className="absolute left-5 top-5 bg-white/90! backdrop-blur-sm" />
       </div>
       </ViewTransition>
       <p className="mt-5 pr-4 leading-relaxed text-(--mute)">{s.summary}</p>

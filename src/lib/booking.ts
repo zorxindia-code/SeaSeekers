@@ -46,6 +46,18 @@ export function timeLabel(time: string) {
 export const time24 = (hour12: number, minute: number, half: "AM" | "PM") =>
   `${String((hour12 % 12) + (half === "PM" ? 12 : 0)).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
 
+/** When a trip that sets off at "16:00" and runs 3 hours comes back: "19:00". Past midnight it wraps round the clock. */
+export function endTime(start: string, hours: number) {
+  const [h, m] = start.split(":").map(Number);
+  if (!Number.isInteger(h) || !Number.isInteger(m) || !Number.isFinite(hours)) return start;
+  const mins = (((h * 60 + m + Math.round(hours * 60)) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
+}
+
+/** The hours of a trip as a guest reads them: "4:00 PM – 7:00 PM", and a whole day as the day it is */
+export const spanLabel = (start: string, hours: number) =>
+  hours >= 24 ? `${timeLabel(start)}, for the whole day` : `${timeLabel(start)} – ${timeLabel(endTime(start, hours))}`;
+
 /** Country codes for the phone number of a booking: the region first, then the rest by name */
 export const COUNTRY_CODES: [code: string, country: string][] = [
   ["+971", "UAE"],

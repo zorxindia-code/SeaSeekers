@@ -59,6 +59,9 @@ async function read(token: string | undefined, audience: string) {
 /**
  * Where to go on after signing in: the bookings of the person, or the page of a yacht or a tour on this site, with the
  * boat and the hours that were chosen there, and the booking form open. Anything else leads to the home page.
+ *
+ * The chat asks for the sign-in with ?chat=1 instead: it has the trip already and books it in the talk itself, so the
+ * page it comes back to must not open the booking form over it.
  */
 export function backTo(asked: string | null) {
   const url = asked && URL.canParse(asked, "http://site.invalid") ? new URL(asked, "http://site.invalid") : null;
@@ -66,6 +69,7 @@ export function backTo(asked: string | null) {
   // their own bookings: there is nothing of the address to carry over
   if (url.pathname === ORDERS) return ORDERS;
   if (!/^\/(yachts|tours)\/[a-z0-9-]+$/.test(url.pathname)) return "/";
+  if (url.searchParams.get("chat") === "1") return `${url.pathname}?chat=1`;
   const query = new URLSearchParams({ book: "1" });
   const boat = url.searchParams.get("boat");
   const hours = url.searchParams.get("hours");

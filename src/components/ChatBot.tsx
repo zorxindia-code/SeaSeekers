@@ -1,12 +1,14 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import BoatStatus, { readAvailability, statusText } from "@/components/BoatStatus";
+import CloudinaryImage from "@/components/CloudinaryImage";
 import { Check } from "@/components/Icons";
-import { dayLabel, dubaiDay, hoursLabel, time24, timeLabel } from "@/lib/booking";
+import { stateNote } from "@/lib/availability";
+import { dayLabel, dubaiDay, endTime, hoursLabel, spanLabel, time24, timeLabel } from "@/lib/booking";
 import { servicesFor } from "@/lib/categories";
-import { chatNote, lengthsOf, totalOf, type ChatData, type ChatYacht } from "@/lib/chat";
+import { chatNote, lengthsOf, occasionsOf, OCCASIONS, OTHER_OCCASION, totalOf, type ChatData, type ChatPhoto, type ChatYacht } from "@/lib/chat";
 
 // The chat at the right edge of the website: it welcomes a visitor, shows the yachts and what each one costs, works
 // out the trip with them and books it. There is no outside service behind it — every answer comes from the yachts and
@@ -67,11 +69,23 @@ const Dots = () => (
   </p>
 );
 
-type Step = "ask" | "yachts" | "photos" | "hours" | "extras" | "date" | "time" | "guests" | "who" | "done";
-type Said = { from: "bot" | "you"; text: string };
+type Step = "ask" | "yachts" | "photos" | "hours" | "extras" | "date" | "time" | "guests" | "occasion" | "who" | "done";
+/** A line of the talk. A line of the bot's may carry the yacht's photos, shown as cards under it. */
+type Said = { from: "bot" | "you"; text: string; photos?: ChatPhoto[] };
 /** What the chat held before a move forward, so one step can be taken back and the choice made again */
-type Snap = { step: Step; said: Said[]; yacht: ChatYacht | null; hours: number; picked: Record<string, boolean>; date: string; time: string; guests: number };
-type Kept = { step: Step; said: Said[]; slug: string; hours: number; picked: Record<string, boolean>; date: string; time: string; guests: number; open: boolean };
+type Snap = {
+  step: Step;
+  said: Said[];
+  yacht: ChatYacht | null;
+  hours: number;
+  picked: Record<string, boolean>;
+  date: string;
+  time: string;
+  guests: number;
+  occasion: string;
+  note: string;
+};
+type Kept = Omit<Snap, "yacht"> & { slug: string; open: boolean };
 
 const HELLO: Said[] = [
   { from: "bot", text: "Hello, and welcome to Sea Seakers. I am here to help you get out on the water." },
@@ -104,9 +118,88 @@ const RobotIcon = ({ className = "size-6" }: { className?: string }) => (
   </svg>
 );
 
-const Bubble = ({ said }: { said: Said }) =>
+const CalendarIcon = ({ className = "size-4" }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" aria-hidden className={className} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+    <rect x="3" y="5" width="18" height="16" rx="3" />
+    <path d="M3 10h18M8 3v4M16 3v4" />
+  </svg>
+);
+
+/** One end of the photo row: the round button that slides it that way, there only while there is more that way */
+const Arrow = ({ by, show, onClick }: { by: 1 | -1; show: boolean; onClick: () => void }) =>
+  show ? (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={by === 1 ? "More photos" : "Back a photo"}
+      className={`absolute top-1/2 z-10 grid size-7 -translate-y-1/2 place-items-center rounded-full border border-(--rule) bg-(--card)/95 text-(--fg) shadow-[0_6px_16px_-8px_rgb(6_34_43/0.6)] backdrop-blur-sm transition-colors hover:border-(--accent) hover:text-(--accent) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent) ${by === 1 ? "right-0.5" : "left-0.5"}`}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden className="size-4" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
+        <path d={by === 1 ? "m9 6 6 6-6 6" : "m15 6-6 6 6 6"} />
+      </svg>
+    </button>
+  ) : null;
+
+/**
+ * The yacht's photos under the line that offers them: a row of cards that runs off the side and is scrolled through,
+ * the same on a phone, a tablet and a desktop. A finger or a trackpad slides it; a mouse has the two round buttons at
+ * the ends, which appear only while there is more that way. Each card opens the photo large where it is, so nobody is
+ * sent off to another page to look at a boat.
+ */
+function Photos({ photos, onOpen }: { photos: ChatPhoto[]; onOpen: (at: number) => void }) {
+  const strip = useRef<HTMLDivElement>(null);
+  const [ends, setEnds] = useState({ back: false, on: false });
+  /** how much is hidden to either side, which is what says whether an arrow is of any use */
+  const readEnds = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return;
+    const over = el.scrollWidth - el.clientWidth;
+    setEnds({ back: el.scrollLeft > 8, on: over > 8 && el.scrollLeft < over - 8 });
+  }, []);
+  /** the row itself as it is put on the page: it is measured there, where its width is known, and never in render */
+  const hold = useCallback(
+    (el: HTMLDivElement | null) => {
+      strip.current = el;
+      readEnds(el);
+    },
+    [readEnds],
+  );
+
+  /** one card and its gap, so an arrow moves the row by what the eye expects */
+  const slide = (by: 1 | -1) => strip.current?.scrollBy({ left: by * 120, behavior: "smooth" });
+
+  return (
+    <div className="relative">
+      <div
+        ref={hold}
+        onScroll={(e) => readEnds(e.currentTarget)}
+        data-lenis-prevent
+        className="scroll-thin -mx-0.5 flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain px-0.5 pb-1 [scrollbar-gutter:stable]"
+      >
+        {photos.map((p, i) => (
+          <button
+            key={p.src}
+            type="button"
+            onClick={() => onOpen(i)}
+            aria-label={`See ${p.alt} large`}
+            className="relative aspect-[4/3] w-28 shrink-0 snap-start overflow-hidden rounded-xl border border-(--rule) bg-(--bg) transition-[border-color,scale] hover:border-(--accent) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent) active:scale-95"
+          >
+            <CloudinaryImage src={p.src} alt={p.alt} fill sizes="112px" className="object-cover" />
+          </button>
+        ))}
+      </div>
+      <Arrow by={-1} show={ends.back} onClick={() => slide(-1)} />
+      <Arrow by={1} show={ends.on} onClick={() => slide(1)} />
+      {photos.length > 1 && <p className="mt-0.5 text-[0.6875rem] text-(--mute)">{photos.length} photos — slide across to see them all</p>}
+    </div>
+  );
+}
+
+const Bubble = ({ said, onOpen }: { said: Said; onOpen: (photos: ChatPhoto[], at: number) => void }) =>
   said.from === "bot" ? (
-    <p className="max-w-[88%] whitespace-pre-line rounded-2xl rounded-tl-sm bg-(--bg) px-3.5 py-2.5 text-[0.875rem] leading-relaxed">{said.text}</p>
+    <div className="max-w-[88%] space-y-2">
+      <p className="whitespace-pre-line rounded-2xl rounded-tl-sm bg-(--bg) px-3.5 py-2.5 text-[0.875rem] leading-relaxed">{said.text}</p>
+      {said.photos?.length ? <Photos photos={said.photos} onOpen={(at) => onOpen(said.photos!, at)} /> : null}
+    </div>
   ) : (
     <p className="ml-auto max-w-[88%] rounded-2xl rounded-tr-sm bg-navy-deep px-3.5 py-2.5 text-[0.875rem] leading-relaxed text-white">{said.text}</p>
   );
@@ -124,11 +217,77 @@ const Choice = ({ onClick, children, on = false }: { onClick: () => void; childr
   </button>
 );
 
+/** A sentence joined onto another: only its first letter gives way, so the hours in it keep their AM and PM */
+const lowerFirst = (line: string) => line.charAt(0).toLowerCase() + line.slice(1);
+
 const FIELD =
   "rounded-xl border border-(--rule) bg-(--card) px-3 py-2 text-[0.875rem] text-(--fg) outline-none transition-[border-color,box-shadow] focus:border-(--accent) focus:shadow-[0_0_0_3px_#1257a833]";
 
+/**
+ * A list to choose one thing from, in the chat's own frame rather than the browser's. A long list of what the crew
+ * offers would otherwise open as a sheet taller than the chat itself; here it is as tall as a few lines and scrolls,
+ * on its own thin bar, the same on a phone, a tablet and a desktop.
+ */
+function Picker({ value, onPick, options, label }: { value: string; onPick: (v: string) => void; options: string[]; label: string }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const key = (e: KeyboardEvent) => e.key === "Escape" && (e.stopPropagation(), setOpen(false));
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", key, true);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", key, true);
+    };
+  }, [open]);
+  return (
+    <div ref={box} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={label}
+        className={`${FIELD} flex w-full items-center justify-between gap-2 text-left`}
+      >
+        <span className="min-w-0 flex-1 truncate font-medium">{value}</span>
+        <svg viewBox="0 0 24 24" aria-hidden className={`size-4 shrink-0 text-(--mute) transition-transform ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+      {open && (
+        <div
+          role="listbox"
+          aria-label={label}
+          data-lenis-prevent
+          className="scroll-thin absolute bottom-full left-0 z-10 mb-1.5 max-h-44 w-full overflow-y-auto overscroll-contain rounded-xl border border-(--rule) bg-(--card) p-1 shadow-[0_18px_40px_-20px_rgb(6_34_43/0.55)]"
+        >
+          {options.map((o) => (
+            <button
+              key={o}
+              type="button"
+              role="option"
+              aria-selected={o === value}
+              onClick={() => {
+                onPick(o);
+                setOpen(false);
+              }}
+              className={`block w-full truncate rounded-lg px-2.5 py-2 text-left text-[0.8125rem] transition-colors ${
+                o === value ? "bg-(--accent) font-medium text-(--bg)" : "hover:bg-(--accent)/10"
+              }`}
+            >
+              {o}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: string }) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [onPage, setOnPage] = useState(false);
   const [step, setStep] = useState<Step>("ask");
@@ -142,6 +301,10 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
   const [minute, setMinute] = useState(0);
   const [half, setHalf] = useState<"AM" | "PM">("PM");
   const [guests, setGuests] = useState(0);
+  const [occasion, setOccasion] = useState(OCCASIONS[0]);
+  const [note, setNote] = useState("");
+  /** the photo being looked at large, and the set it belongs to; null while none is open */
+  const [shot, setShot] = useState<{ photos: ChatPhoto[]; at: number } | null>(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [dial, setDial] = useState("971");
@@ -180,6 +343,9 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
     setDate("");
     setTime("");
     setGuests(0);
+    setOccasion(OCCASIONS[0]);
+    setNote("");
+    setShot(null);
     setName("");
     setPhone("");
     setBooked(null);
@@ -189,10 +355,21 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
   /**
    * On every page: pick the trip up where it was left, or else say hello — briefly, if the offer of help was turned
    * down earlier. It opens itself on the first page of a visit; once closed by hand it stays closed.
+   *
+   * Back from Google, where the chat sent them, the address carries ?chat=1 — which is how the page knows the chat is
+   * the one booking and leaves its own booking form shut — and ?login=failed if the sign-in did not go through.
+   * Neither belongs in the address once it is read, so that a reload or a shared link is the plain page; a sign-in
+   * that failed leaves the button where it was, to be tried again.
    */
   beforePaint(() => {
     let show: ReturnType<typeof setTimeout> | undefined;
     setDays(dayWindow());
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("chat") === "1") {
+      if (url.searchParams.get("login") === "failed") setTrouble("sign-in");
+      for (const name of ["chat", "login"]) url.searchParams.delete(name);
+      window.history.replaceState(window.history.state, "", url);
+    }
     let kept: Kept | null = null;
     try {
       kept = JSON.parse(sessionStorage.getItem(TALK) ?? "null") as Kept | null;
@@ -210,6 +387,8 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
       setDate(kept.date);
       setTime(kept.time);
       setGuests(kept.guests);
+      setOccasion(kept.occasion || OCCASIONS[0]);
+      setNote(kept.note ?? "");
       setOnPage(true);
       if (kept.open && !shut) setOpen(true);
     } else {
@@ -226,19 +405,19 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
   useEffect(() => {
     if (!onPage) return;
     if (step === "ask" || step === "done") return sessionStorage.removeItem(TALK);
-    const kept: Kept = { step, said, slug: yacht?.slug ?? "", hours, picked, date, time, guests, open };
+    const kept: Kept = { step, said, slug: yacht?.slug ?? "", hours, picked, date, time, guests, occasion, note, open };
     sessionStorage.setItem(TALK, JSON.stringify(kept));
-  }, [onPage, step, said, yacht, hours, picked, date, time, guests, open]);
+  }, [onPage, step, said, yacht, hours, picked, date, time, guests, occasion, note, open]);
 
   // every move forward is remembered, as it was just before it was made
   useEffect(() => {
-    const now: Snap = { step, said, yacht, hours, picked, date, time, guests };
+    const now: Snap = { step, said, yacht, hours, picked, date, time, guests, occasion, note };
     const before = was.current;
     was.current = now;
     if (!before) return;
     if (backing.current) return void (backing.current = false);
     if (before.step !== step) setPast((s) => [...s, before]);
-  }, [step, said, yacht, hours, picked, date, time, guests]);
+  }, [step, said, yacht, hours, picked, date, time, guests, occasion, note]);
 
   /** Back one step: the question is asked again, with the answer that was given left behind */
   const goBack = () => {
@@ -257,6 +436,8 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
     setDate(before.date);
     setTime(before.time);
     setGuests(before.guests);
+    setOccasion(before.occasion);
+    setNote(before.note);
   };
 
   // the newest line is the one to read
@@ -266,10 +447,23 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
 
   useEffect(() => {
     if (!open) return;
-    const key = (e: KeyboardEvent) => e.key === "Escape" && hide();
+    // with a photo open, Escape closes the photo and leaves the chat where it is
+    const key = (e: KeyboardEvent) => e.key === "Escape" && !shot && hide();
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
-  }, [open, hide]);
+  }, [open, hide, shot]);
+
+  /** A photo at its largest: Escape puts it away, the arrow keys walk through the rest */
+  useEffect(() => {
+    if (!shot) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return setShot(null);
+      const by = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (by) setShot((s) => s && { ...s, at: (s.at + by + s.photos.length) % s.photos.length });
+    };
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, [shot]);
 
   /**
    * What the visitor said goes up at once; what the bot answers comes after a moment of dots, the way a person types.
@@ -305,6 +499,9 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
     setDate("");
     setTime("");
     setGuests(0);
+    setOccasion(OCCASIONS[0]);
+    setNote("");
+    setShot(null);
     setName("");
     setPhone("");
     setTrouble("");
@@ -318,10 +515,22 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
   const offered = useMemo(() => (yacht ? servicesFor(yacht.packages, hours) : []), [yacht, hours]);
   const chosen = useMemo(() => offered.filter((s) => picked[s.slug]), [offered, picked]);
   const total = yacht && hours ? totalOf(yacht, hours, chosen) : 0;
+  /** what the day may be for: the services the admin keeps, with their own words at the end */
+  const occasions = useMemo(() => occasionsOf(data), [data]);
+  /** the one in hand, held to the list: what was kept from another page may not be offered here any more */
+  const forToday = occasions.includes(occasion) ? occasion : occasions[0];
+  /** what the day is for: the one picked off the list, or what they wrote when none of them fits */
+  const forWhat = forToday === OTHER_OCCASION ? note.trim() || OTHER_OCCASION : forToday;
+  /** anything else they wanted us to know; when they wrote the occasion themselves it is the occasion, not an aside */
+  const extraNote = forToday === OTHER_OCCASION ? "" : note.trim();
+  /** the start being set in the time step, before it is settled */
+  const startAt = time24(hour12, minute, half);
 
-  /** what a yacht is, in the words the chat says it in */
+  /** what a yacht is, in the words the chat says it in; how she stands today comes first, since it decides the rest */
   const describe = (y: ChatYacht) =>
     [
+      `${statusText(readAvailability(y.slug))} — ${lowerFirst(stateNote(readAvailability(y.slug)))}`,
+      "",
       y.summary,
       "",
       y.price > 0 ? `Price: ${money(y.price)} per ${y.priceUnit}` : "Price: ask us",
@@ -337,8 +546,12 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
     setYacht(y);
     setPicked({});
     setHours(0);
-    say({ from: "you", text: y.title }, { from: "bot", text: describe(y) }, { from: "bot", text: "Would you like to see the photos first?" });
-    setStep("photos");
+    say(
+      { from: "you", text: y.title },
+      { from: "bot", text: describe(y) },
+      { from: "bot", text: "Which of our services is this for? Pick the closest one, and add anything you would like us to know." },
+    );
+    setStep("occasion");
   };
 
   const askHours = () => {
@@ -346,13 +559,17 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
     setStep("hours");
   };
 
-  /** Its own page, with every photo on it. The chat stays where it is, open at this step. */
+  /** The photos come into the talk itself, as cards to tap: nobody is sent off to another page mid-booking. */
   const seePhotos = () => {
     if (!yacht) return;
-    say({ from: "you", text: "Yes, show me the photos" }, { from: "bot", text: "The photos are on the page behind me — have a look, I will wait." });
+    say(
+      { from: "you", text: "Yes, show me the photos" },
+      yacht.photos.length
+        ? { from: "bot", text: `Here she is. Tap a photo to see it large.`, photos: yacht.photos }
+        : { from: "bot", text: "I have no photos of this one to hand — our crew will send them to you on WhatsApp." },
+      { from: "bot", text: "How long would you like to be out?" },
+    );
     setStep("hours");
-    say({ from: "bot", text: "How long would you like to be out?" });
-    waits.current.push(setTimeout(() => router.push(`/yachts/${yacht.slug}`), BEAT + 150));
   };
 
   const chooseHours = (h: number) => {
@@ -383,7 +600,7 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
   const chooseTime = () => {
     const at = time24(hour12, minute, half);
     setTime(at);
-    say({ from: "you", text: timeLabel(at) }, { from: "bot", text: "How many of you will be coming?" });
+    say({ from: "you", text: spanLabel(at, hours) }, { from: "bot", text: "How many of you will be coming?" });
     setStep("guests");
   };
 
@@ -394,16 +611,53 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
       { from: "you", text: `${n} guests` },
       {
         from: "bot",
-        text: `${yacht.title}, ${hoursLabel(hours)}, ${dayLabel(date)} at ${timeLabel(time)}, ${n} guests${total > 0 ? `.\nTotal: ${money(total)}` : "."}\n\nYour name and number, and I will send it to the crew.`,
+        text: `${yacht.title}, ${hoursLabel(hours)}\n${dayLabel(date)}, ${spanLabel(time, hours)}\n${n} guests · ${forWhat}${total > 0 ? `\nTotal: ${money(total)}` : ""}\n\nYour name and number, and I will send it to the crew.`,
       },
     );
     setStep("who");
   };
 
+  const chooseOccasion = () => {
+    say({ from: "you", text: [forWhat, extraNote].filter(Boolean).join(" — ") }, { from: "bot", text: "Would you like to see the photos first?" });
+    setStep("photos");
+  };
+
+  /** Everything the trip is, in the words the crew reads on WhatsApp when the booking itself could not be kept */
+  const askOnWhatsApp = () =>
+    `${whatsapp}&text=${encodeURIComponent(
+      [
+        `Hello, I would like to book ${yacht?.title ?? "a yacht"}.`,
+        `${dayLabel(date)} · ${spanLabel(time, hours)} (${hoursLabel(hours)})`,
+        `${guests} guests · ${forWhat}`,
+        extraNote,
+        chosen.length ? `With: ${chosen.map((s) => s.title).join(", ")}` : "",
+        total > 0 ? `Total on the website: ${money(total)}` : "",
+        `${name.trim()} · +${dial} ${digits}`,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    )}`;
+
+  /**
+   * "Book it": the booking is kept for the crew and WhatsApp opens on the spot with the message in it, so the trip is
+   * talked through there and nothing has to be typed again. The tab is opened while the tap is still the browser's own
+   * doing — one opened after the answer comes back is blocked as a pop-up.
+   *
+   * If the booking cannot be kept — anything but a sign-in that is wanted first — the trip still goes to the crew on
+   * WhatsApp, with every part of it written out, rather than being lost on an error.
+   */
   const send = async () => {
     if (!yacht) return;
     setSending(true);
     setTrouble("");
+    const tab = window.open("about:blank", "_blank");
+    const goOn = (href: string) => {
+      if (!tab) return false; // the browser held it back: the button on the last step opens it by hand
+      tab.opener = null;
+      tab.location.href = href;
+      return true;
+    };
+    const mine = { from: "you", text: `${name.trim()} · +${dial} ${digits}` } as const;
     try {
       const answer = await fetch("/api/bookings", {
         method: "POST",
@@ -416,22 +670,45 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
           time,
           hours,
           guests,
-          message: chatNote(yacht, hours, chosen, total),
+          message: chatNote(yacht, hours, chosen, total, { time, occasion: forWhat, note: extraNote }),
         }),
       });
       const body = (await answer.json().catch(() => ({}))) as { ref?: string; whatsapp?: string; error?: string };
       if (!answer.ok || !body.ref) {
-        setTrouble(answer.status === 401 ? "sign-in" : body.error || "That did not go through. Please try again, or write to us on WhatsApp.");
+        if (answer.status === 401) {
+          tab?.close();
+          setTrouble("sign-in");
+          return;
+        }
+        const href = askOnWhatsApp();
+        const opened = goOn(href);
+        setBooked({ ref: "", whatsapp: href });
+        say(mine, {
+          from: "bot",
+          text: `${body.error || "I could not keep the booking just now"} — so the whole trip is written out in a WhatsApp message instead.\n${opened ? "Send it" : "Tap the button below to send it"} and our crew will take it from there.`,
+        });
+        setStep("done");
         return;
       }
-      setBooked({ ref: body.ref, whatsapp: body.whatsapp ?? whatsapp });
-      say(
-        { from: "you", text: `${name.trim()} · +${dial} ${digits}` },
-        { from: "bot", text: `All done. Your booking is ${body.ref}.\nOur crew will call you to confirm the time and the final price.` },
-      );
+      const href = body.whatsapp || askOnWhatsApp();
+      const opened = goOn(href);
+      setBooked({ ref: body.ref, whatsapp: href });
+      // the yacht has just been taken: the count beside "My Orders" and every status on the page read it again
+      window.dispatchEvent(new CustomEvent("seaseekers:orders-changed"));
+      say(mine, {
+        from: "bot",
+        text: `Your booking is ${body.ref}, and these hours are now held for you — the yacht reads "waiting for confirmation" until our crew says yes.\n${opened ? "WhatsApp is open with it — send the message" : "Send it to us on WhatsApp"} and they will confirm the time and the final price.`,
+      });
       setStep("done");
     } catch {
-      setTrouble("We could not reach us just now. Please try again, or write to us on WhatsApp.");
+      const href = askOnWhatsApp();
+      const opened = goOn(href);
+      setBooked({ ref: "", whatsapp: href });
+      say(mine, {
+        from: "bot",
+        text: `We could not reach us just now — so the whole trip is written out in a WhatsApp message instead.\n${opened ? "Send it" : "Tap the button below to send it"} and our crew will take it from there.`,
+      });
+      setStep("done");
     } finally {
       setSending(false);
     }
@@ -513,7 +790,7 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
 
             <div ref={talk} data-lenis-prevent className="scroll-thin flex-1 space-y-2.5 overflow-y-auto overscroll-contain p-4">
               {said.map((s, i) => (
-                <Bubble key={i} said={s} />
+                <Bubble key={i} said={s} onOpen={(photos, at) => setShot({ photos, at })} />
               ))}
               {typing && <Dots />}
             </div>
@@ -555,6 +832,8 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
                       <span className="min-w-0">
                         <span className="block truncate text-[0.875rem] font-medium">{y.title}</span>
                         {y.guests > 0 && <span className="block text-[0.75rem] text-(--mute)">Up to {y.guests} guests</span>}
+                        {/* whether she can go out today, before the yacht is chosen */}
+                        <BoatStatus slug={y.slug} className="mt-1.5" />
                       </span>
                       {y.price > 0 && <span className="shrink-0 text-[0.8125rem] font-medium text-(--accent)">{money(y.price)}</span>}
                     </button>
@@ -622,22 +901,41 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
               )}
 
               {step === "date" && (
-                <div className="flex items-center gap-2">
-                  {/* the day is picked off a calendar, the same window the booking form allows */}
+                /**
+                 * The day is picked off a calendar, within the window the booking itself allows. The native field is
+                 * laid over the whole row and made invisible: phones draw it in their own way — some with no calendar
+                 * on it at all — so the icon and the day are ours and always there, while the tap still reaches the
+                 * field underneath and opens the phone's own picker, wherever on the row it lands.
+                 */
+                <label className="relative flex w-full cursor-pointer items-center gap-2 rounded-xl border border-(--rule) bg-(--card) px-3 py-2.5 text-[0.875rem] transition-colors focus-within:border-(--accent) focus-within:shadow-[0_0_0_3px_#1257a833] hover:border-(--accent)">
+                  <CalendarIcon className="size-4.5 shrink-0 text-(--accent)" />
+                  <span className={`min-w-0 flex-1 truncate font-medium ${date ? "" : "text-(--mute)"}`}>{date ? dayLabel(date) : "Choose the day"}</span>
+                  <span aria-hidden className="shrink-0 text-[0.75rem] font-medium text-(--accent)">
+                    {date ? "Change" : "Pick"}
+                  </span>
                   <input
                     type="date"
                     value={date}
                     min={days.min || undefined}
                     max={days.max || undefined}
                     onChange={(e) => e.target.value && chooseDay(e.target.value)}
+                    onClick={(e) => {
+                      // Chrome and Android open the calendar from anywhere on the row; Safari opens on the tap itself
+                      try {
+                        e.currentTarget.showPicker?.();
+                      } catch {
+                        /* not allowed here: the tap on the field opens it by itself */
+                      }
+                    }}
                     aria-label="The day of your trip"
-                    className={`${FIELD} min-w-0 flex-1`}
+                    className="absolute inset-0 size-full cursor-pointer appearance-none bg-transparent p-0 text-transparent opacity-0 outline-none [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:size-full [&::-webkit-calendar-picker-indicator]:cursor-pointer"
                   />
-                </div>
+                </label>
               )}
 
-              {step === "time" && (
+              {step === "time" && yacht && (
                 <div className="grid gap-2">
+                  <p className="text-[0.75rem] font-medium text-(--mute)">From</p>
                   <div className="flex items-center gap-1.5">
                     <select value={hour12} onChange={(e) => setHour12(Number(e.target.value))} aria-label="Hour" className={`${FIELD} min-w-0 flex-1 px-2`}>
                       {Array.from({ length: 12 }, (_, i) => i + 1).map((h) => (
@@ -670,8 +968,19 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
                       ))}
                     </div>
                   </div>
+                  {/* Until when: every end time the yacht's own lengths allow, so choosing one sets the length too */}
+                  <label className="grid gap-1">
+                    <span className="text-[0.75rem] font-medium text-(--mute)">Until</span>
+                    <select value={hours} onChange={(e) => setHours(Number(e.target.value))} aria-label="When the trip ends" className={`${FIELD} w-full`}>
+                      {lengthsOf(yacht).map((h) => (
+                        <option key={h} value={h}>
+                          {h >= 24 ? `The whole day (${hoursLabel(h)})` : `${timeLabel(endTime(startAt, h))} (${hoursLabel(h)})`}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                   <Choice onClick={chooseTime} on>
-                    Set {timeLabel(time24(hour12, minute, half))}
+                    Set {spanLabel(startAt, hours)}
                   </Choice>
                 </div>
               )}
@@ -683,6 +992,24 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
                       {n}
                     </Choice>
                   ))}
+                </div>
+              )}
+
+              {step === "occasion" && (
+                /* what the day is for: one of the things the crew sets a boat up for, or their own words */
+                <div className="grid gap-2">
+                  <Picker value={forToday} onPick={setOccasion} options={occasions} label="What the trip is for" />
+                  <input
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    maxLength={300}
+                    placeholder={forToday === OTHER_OCCASION ? "Tell us what the day is for" : "Anything we should know? (optional)"}
+                    aria-label={forToday === OTHER_OCCASION ? "What the day is for" : "Anything we should know"}
+                    className={`${FIELD} w-full`}
+                  />
+                  <Choice onClick={chooseOccasion} on>
+                    Carry on
+                  </Choice>
                 </div>
               )}
 
@@ -711,7 +1038,7 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
                   <div className="flex items-stretch gap-2">
                   {trouble === "sign-in" ? (
                     <a
-                      href={`/api/auth/google?next=/yachts/${yacht?.slug ?? ""}`}
+                      href={`/api/auth/google?next=${encodeURIComponent(`/yachts/${yacht?.slug ?? ""}?chat=1`)}`}
                       onClick={() => sessionStorage.setItem(KEEP, "1")}
                       className="flex-1 rounded-xl bg-gold px-3 py-2 text-center text-[0.875rem] font-medium text-ink transition-colors hover:bg-gold-light"
                     >
@@ -749,7 +1076,7 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
                   >
                     {booked ? "Send it on WhatsApp" : "Talk on WhatsApp"}
                   </a>
-                  {booked && (
+                  {booked?.ref && (
                     <a
                       href="/orders"
                       className="rounded-xl border border-(--rule) bg-(--card) px-3 py-2 text-[0.8125rem] font-medium transition-colors hover:border-(--accent)"
@@ -774,6 +1101,63 @@ export default function ChatBot({ data, whatsapp }: { data: ChatData; whatsapp: 
                 </button>
               )}
             </div>
+          </div>,
+          document.body,
+        )}
+
+      {/* A photo from the talk, large: the same on a phone, a tablet and a desktop, and over the chat rather than away from it */}
+      {shot &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={shot.photos[shot.at]?.alt || "Photo"}
+            onClick={() => setShot(null)}
+            className="pointer-events-auto fixed inset-0 z-[70] flex flex-col items-center justify-center gap-3 bg-navy-deep/90 p-4 backdrop-blur-sm"
+          >
+            <button
+              type="button"
+              onClick={() => setShot(null)}
+              aria-label="Close the photo"
+              className="absolute right-3 top-3 grid size-10 place-items-center rounded-xl text-white/85 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden className="size-5" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round">
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative aspect-[4/3] w-full max-w-[min(46rem,94vw)] overflow-hidden rounded-2xl bg-navy-deep shadow-[0_30px_80px_-30px_rgb(0_0_0/0.8)]"
+            >
+              <CloudinaryImage
+                key={shot.photos[shot.at]?.src}
+                src={shot.photos[shot.at]?.src ?? ""}
+                alt={shot.photos[shot.at]?.alt ?? ""}
+                fill
+                sizes="(min-width: 768px) 46rem, 94vw"
+                className="object-contain"
+              />
+              {shot.photos.length > 1 &&
+                ([
+                  ["Previous photo", -1, "left-2", "M15 18l-6-6 6-6"],
+                  ["Next photo", 1, "right-2", "M9 6l6 6-6 6"],
+                ] as const).map(([label, by, side, path]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    aria-label={label}
+                    onClick={() => setShot((s) => s && { ...s, at: (s.at + by + s.photos.length) % s.photos.length })}
+                    className={`absolute top-1/2 ${side} grid size-10 -translate-y-1/2 place-items-center rounded-xl bg-navy-deep/60 text-white transition-colors hover:bg-navy-deep/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold`}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden className="size-5" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+                      <path d={path} />
+                    </svg>
+                  </button>
+                ))}
+            </div>
+            <p className="text-[0.8125rem] tabular-nums text-white/85">
+              {shot.at + 1} / {shot.photos.length}
+            </p>
           </div>,
           document.body,
         )}

@@ -5,7 +5,7 @@ const yacht = (over: Partial<ChatYacht> = {}): ChatYacht => ({
   slug: "sea-ray-55",
   title: "Sea Ray 55 ft",
   summary: "An American-built Sea Ray 55 ft.",
-  photo: "",
+  photos: [],
   price: 400,
   priceUnit: "hour",
   fullDay: 8000,
@@ -64,5 +64,18 @@ describe("what the crew and WhatsApp are told", () => {
   });
   it("leaves the total out while a yacht has no price to work from", () => {
     expect(chatNote(yacht({ price: 0 }), 3, [], 0)).not.toContain("Total:");
+  });
+  it("says the hours on the water, the occasion and anything else they told us", () => {
+    const note = chatNote(yacht(), 3, [], 1200, { time: "16:00", occasion: "Birthday party", note: "A cake for six, please" });
+    expect(note).toContain("On the water: 4:00 PM – 7:00 PM");
+    expect(note).toContain("The occasion: Birthday party");
+    expect(note).toContain("They say: A cake for six, please");
+  });
+  it("says a whole day as a whole day, not as an hour it ends at", () => {
+    expect(chatNote(yacht(), 24, [], 8000, { time: "09:00" })).toContain("On the water: 9:00 AM, for the whole day");
+  });
+  it("leaves out what the visitor was not asked", () => {
+    const note = chatNote(yacht(), 2, [], 800, { time: "10:00", occasion: "Fishing trip" });
+    expect(note).not.toContain("They say:");
   });
 });

@@ -14,6 +14,7 @@ const LENGTHS = [1, 2, 3, 4, 6, 24];
 import { breadcrumbLd, pageMetadata, serviceLd } from "@/lib/server/seo";
 import { getSite, publishedSite } from "@/lib/server/site";
 import YachtTabs from "@/components/sections/YachtTabs";
+import BoatStatus from "@/components/BoatStatus";
 import TripPlanner from "@/components/TripPlanner";
 import { packagesOf, serviceOptions } from "@/lib/categories";
 import { publishedCategories } from "@/lib/server/categories";
@@ -99,6 +100,8 @@ export default async function ServicePage({ params }: Props) {
                   the chat buttons fixed at the edge of the window */}
               <div className="lg:col-span-5 lg:pr-6">
                 <h1 className="display t-section">{service.title}</h1>
+                {/* whether she can go out today, right where the trip is planned */}
+                <BoatStatus slug={service.slug} className="mt-3" />
                 <OfferPrice service={service} />
                 <ServiceFacts service={service} captain={captain} />
                 {/* the trip: how long, what is added to it, what it comes to, and booking */}

@@ -61,6 +61,7 @@ const answered = async (query: string) => (await callback(at(`/api/auth/google/c
 describe("backTo()", () => {
   it("keeps the yacht, the boat and the hours, and opens the form", () => expect(backTo(PAGE)).toBe(BACK));
   it("keeps nothing else of the address", () => expect(backTo("/tours/skyline?x=1&hours=abc&boat=<b>")).toBe("/tours/skyline?book=1"));
+  it("leaves the form shut when the chat is the one booking", () => expect(backTo("/yachts/ocean-star?chat=1")).toBe("/yachts/ocean-star?chat=1"));
   it.each([null, "", "/", "/admin", "//evil.example/yachts/a", "https://evil.example/yachts/a", "/\\evil.example/yachts/a", "/yachts/../admin", "javascript:alert(1)"])(
     "leads from %s to the home page",
     (next) => expect(backTo(next)).toBe("/"),

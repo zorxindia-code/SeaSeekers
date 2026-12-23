@@ -6,11 +6,13 @@ import {
   canDeleteOrder,
   dayLabel,
   dubaiDay,
+  endTime,
   HOURS,
   hoursLabel,
   likeText,
   MAX_GUESTS,
   pageNumber,
+  spanLabel,
   STATUSES,
   STATUS_LABEL,
   time24,
@@ -153,4 +155,22 @@ describe("what someone may do with a booking of their own", () => {
   it("every status says what can be done with it", () => {
     for (const status of STATUSES) expect(typeof canDeleteOrder(status)).toBe("boolean");
   });
+});
+
+describe("when a trip comes back", () => {
+  it.each([
+    ["16:00", 3, "19:00"],
+    ["09:30", 1, "10:30"],
+    ["22:00", 4, "02:00"], // past midnight, round the clock
+    ["09:00", 24, "09:00"], // a whole day ends where it began
+  ])("%s for %i hours → %s", (start, hours, end) => expect(endTime(start, hours)).toBe(end));
+
+  it("gives anything that is not a time back as it is", () => {
+    expect(endTime("soon", 3)).toBe("soon");
+  });
+});
+
+describe("the hours of a trip, as a guest reads them", () => {
+  it("runs from the start to the end", () => expect(spanLabel("16:00", 3)).toBe("4:00 PM – 7:00 PM"));
+  it("says a whole day is a whole day", () => expect(spanLabel("09:00", 24)).toBe("9:00 AM, for the whole day"));
 });
