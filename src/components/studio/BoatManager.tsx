@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { BOAT_STATUS_HINT, BOAT_STATUS_LABEL, BOAT_STATUSES, isOnWebsite, type BoatRow, type BoatStatus } from "@/lib/boats";
-import { BoatList, NO_SERVICE, type Service } from "./Boats";
+import { blankBoat, BoatForm, BoatList, NO_SERVICE, sendBoat, type BoatDraft, type Service } from "./Boats";
 import { CARD, Icon, LINE, Note, SQUARE, type IconName } from "./ui";
+import { toast } from "@/lib/notify";
 
 // The Boats page.
 // - At the top: how many boats are Available, Booked, in Maintenance and Hidden, over every service.
@@ -33,6 +34,8 @@ export default function BoatManager({ services: real, initial, start, status }: 
   const services = boats.some((b) => !b.serviceSlug) ? [...real, NO_SERVICE] : real;
   const [current, setCurrent] = useState(services.some((s) => s.slug === start) || start === EVERY ? start! : (services[0]?.slug ?? ""));
   const [view, setView] = useState<View>(views(status));
+  // the boat being added from the page's own button; the window asks which service it belongs to
+  const [adding, setAdding] = useState<BoatDraft | null>(null);
   const every = current === EVERY && !services.some((s) => s.slug === EVERY);
   const service = every ? services[0] : services.find((s) => s.slug === current);
 
@@ -52,6 +55,17 @@ export default function BoatManager({ services: real, initial, start, status }: 
   const show = (v: View) => {
     setView(v);
     remember({ view: v });
+  };
+
+  /** the window of the page's own button: the boat is added, then it is in the list of the service it was given */
+  const addBoat = async (draft: BoatDraft) => {
+    const r = await sendBoat(draft);
+    if (!r.ok) return r;
+    setBoats((all) => [...all, r.data]);
+    setAdding(null);
+    if (view === "ALL" && !every && r.data.serviceSlug !== current) pick(r.data.serviceSlug);
+    toast.success(`“${r.data.name}” added`, isOnWebsite(r.data.status) ? "It is on the website now." : `${BOAT_STATUS_LABEL[r.data.status]}: not shown on the website.`);
+    return r;
   };
 
   if (!service) return <Note text="Add a service first: every boat belongs to one." />;
@@ -90,7 +104,8 @@ export default function BoatManager({ services: real, initial, start, status }: 
       {view === "ALL" ? (
         <>
           {/* the services are the categories */}
-          <nav aria-label="Services" className="mb-6 flex flex-wrap gap-2">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <nav aria-label="Services" className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => pick(EVERY)}
@@ -117,6 +132,11 @@ export default function BoatManager({ services: real, initial, start, status }: 
               );
             })}
           </nav>
+          {/* the one way to add a boat: its service is chosen in the window, so it serves every tab */}
+          <button type="button" className={`${LINE} ${SQUARE}`} onClick={() => setAdding(blankBoat(every ? "" : service.slug))}>
+            <Icon name="plus" className="size-4" /> Add a boat
+          </button>
+          </div>
           {every ? (
             <EveryService services={services} choices={real} boats={boats} setBoats={setBoats} onOpen={pick} />
           ) : (
@@ -125,6 +145,7 @@ export default function BoatManager({ services: real, initial, start, status }: 
               boats={boats}
               setBoats={setBoats}
               services={real}
+              add={false}
               onMoved={pick}
               header={
                 <p className="text-[0.9375rem] text-(--mute)">
@@ -136,6 +157,15 @@ export default function BoatManager({ services: real, initial, start, status }: 
         </>
       ) : (
         <ByStatus key={view} status={view} services={services} choices={real} boats={boats} setBoats={setBoats} onAll={() => show("ALL")} />
+      )}
+      {adding && (
+        <BoatForm
+          initial={adding}
+          services={services}
+          heading="Add a boat"
+          onSave={addBoat}
+          onClose={() => setAdding(null)}
+        />
       )}
     </>
   );
@@ -168,6 +198,7 @@ function EveryService({
               boats={boats}
               setBoats={setBoats}
               services={choices}
+              add={false}
               header={
                 <p className="text-[0.9375rem] text-(--mute)">
                   <button type="button" onClick={() => onOpen(s.slug)} className="font-medium text-ink underline-offset-4 hover:text-(--accent) hover:underline">

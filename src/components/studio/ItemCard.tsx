@@ -7,6 +7,10 @@ import { useState } from "react";
 
 export const CARD_GRID = "grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))]";
 
+/** One line of cards along the page, scrolled sideways: the list stays short however many there are. */
+export const CARD_ROW =
+  "flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-2 [scrollbar-width:thin] [&>li]:w-[15rem] [&>li]:shrink-0 [&>li]:snap-start";
+
 /** The look of the cards while a list is being read */
 export function CardSkeleton({ count = 6, cover = "aspect-[16/10]" }: { count?: number; cover?: string }) {
   return (

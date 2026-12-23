@@ -14,6 +14,7 @@ import {
   MAX_GUESTS,
   STATUS_LABEL,
   TERMS,
+  time24,
   timeLabel,
   type BookingStatus,
 } from "@/lib/booking";
@@ -139,6 +140,52 @@ function LengthPicker({ value, onChange }: { value: number; onChange: (hours: nu
   );
 }
 
+/** The quarter hours a trip starts on; a booking made on another minute keeps its own. */
+const MINUTES = [0, 15, 30, 45];
+
+/**
+ * The start time the way it is said here: 4 · :00 · PM. The browser's own time box reads the phone's settings and
+ * shows 16:00 to half the world, with no way to ask it for anything else, so the three parts are ours. What goes to
+ * the server is unchanged: "16:00", in the hidden box.
+ */
+function TimePicker({ value, onChange, id }: { value: string; onChange: (time: string) => void; id: string }) {
+  const [h24, minute] = value.split(":").map(Number);
+  const hour12 = h24 % 12 || 12;
+  const half: "AM" | "PM" = h24 < 12 ? "AM" : "PM";
+  const minutes = MINUTES.includes(minute) ? MINUTES : [...MINUTES, minute].sort((a, b) => a - b);
+  const BOX = `${INPUT} min-w-0 cursor-pointer px-3`;
+  return (
+    <span className="flex gap-2">
+      <input type="hidden" name="time" value={value} />
+      <select aria-label="Hour" value={hour12} onChange={(event) => onChange(time24(Number(event.currentTarget.value), minute, half))} className={BOX}>
+        {Array.from({ length: 12 }, (_, i) => i + 1).map((h) => (
+          <option key={h} value={h}>
+            {h}
+          </option>
+        ))}
+      </select>
+      <select aria-label="Minutes" value={minute} onChange={(event) => onChange(time24(hour12, Number(event.currentTarget.value), half))} className={BOX}>
+        {minutes.map((m) => (
+          <option key={m} value={m}>
+            :{String(m).padStart(2, "0")}
+          </option>
+        ))}
+      </select>
+      <span role="radiogroup" aria-label="Morning or afternoon" className="flex shrink-0 overflow-hidden rounded-xl border border-(--rule) bg-(--card)">
+        {(["AM", "PM"] as const).map((part) => (
+          <label
+            key={part}
+            className="relative grid cursor-pointer place-items-center px-3.5 text-[0.875rem] font-medium transition-colors has-checked:bg-(--accent) has-checked:text-white has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-(--accent)"
+          >
+            <input type="radio" name={`half-${id}`} value={part} checked={half === part} onChange={() => onChange(time24(hour12, minute, part))} className="sr-only" />
+            {part}
+          </label>
+        ))}
+      </span>
+    </span>
+  );
+}
+
 export default function OrderCard({ order }: { order: Order }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -156,6 +203,8 @@ export default function OrderCard({ order }: { order: Order }) {
   const [wholeNote, setWholeNote] = useState(false);
   // how many guests they are asking for, and how many the boat holds: more than that is refused here and on the server
   const [guests, setGuests] = useState(order.guests);
+  // the start time as it is kept ("16:00"); the three boxes above show it as 4 :00 PM
+  const [time, setTime] = useState(order.time);
   const seats = order.seats > 0 ? Math.min(order.seats, MAX_GUESTS) : MAX_GUESTS;
   const tooMany = guests > seats;
   // a trip the crew has confirmed is cancelled, not deleted: they are holding the boat for it. A new one needs no
@@ -280,7 +329,7 @@ export default function OrderCard({ order }: { order: Order }) {
               <input type="date" name="date" defaultValue={order.date} min={today} required className={INPUT} />
             </Field>
             <Field label="What time do you start?" error={fields.time}>
-              <input type="time" name="time" defaultValue={order.time} step={900} required className={INPUT} />
+              <TimePicker value={time} onChange={setTime} id={order.ref} />
             </Field>
             <Field label="How long?" error={fields.hours}>
               <LengthPicker value={hours} onChange={setHours} />
@@ -419,6 +468,7 @@ export default function OrderCard({ order }: { order: Order }) {
                     setToday(dubaiDay(new Date()));
                     setHours(order.hours);
                     setGuests(order.guests);
+                    setTime(order.time);
                     setOpen(true);
                   }}
                   className={`${BTN_SMALL} border-(--rule) bg-(--bg) hover:border-(--accent)/60`}

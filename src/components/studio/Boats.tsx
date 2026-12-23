@@ -8,7 +8,7 @@ import { askToClose, confirmAction, confirmAndRun, toast } from "@/lib/notify";
 import { send, type Result } from "@/lib/studio/client";
 import type { Field } from "@/lib/studio/fields";
 import { FieldInput } from "./Fields";
-import { CARD_GRID, ItemCard, usePages } from "./ItemCard";
+import { CARD_ROW, ItemCard, usePages } from "./ItemCard";
 import Pager from "./Pager";
 import { ImageField } from "./ImagePicker";
 import { Badge, Icon, ICON_BTN, INPUT, LABEL, LINE, Modal, NAVY, Note, SQUARE } from "./ui";
@@ -77,6 +77,9 @@ const toSend = ({ serviceSlug, name, description, photos, length, capacity, pric
   status,
 });
 const isLocal = (id: string) => id.startsWith(LOCAL);
+
+/** Adds a boat or saves the changes to one. Where the boat then goes in the list is the list's own doing. */
+export const sendBoat = ({ id, ...data }: BoatDraft) => send<BoatRow>(id ? "PATCH" : "POST", `/api/studio/boats${id ? `/${id}` : ""}`, toSend(data));
 
 // ── the window ──────────────────────────────────────────────────────────────
 
@@ -225,6 +228,7 @@ export function BoatList({
   only,
   choices,
   header,
+  add = true,
 }: {
   service: Service;
   boats: BoatRow[];
@@ -239,6 +243,8 @@ export function BoatList({
   choices?: { boats: BoatRow[]; services: Service[]; onPick: (boat: BoatRow) => void };
   /** given: a line above the cards, with "Add a boat" at its right instead of below them */
   header?: React.ReactNode;
+  /** false: the page has its own "Add a boat" above every list, so this one shows none */
+  add?: boolean;
 }) {
   const [editing, setEditing] = useState<BoatDraft | null>(null);
   const [busy, setBusy] = useState(false);
@@ -254,7 +260,7 @@ export function BoatList({
       setEditing(null);
       return { ok: true, data: row };
     }
-    const r = await send<BoatRow>(id ? "PATCH" : "POST", `/api/studio/boats${id ? `/${id}` : ""}`, toSend(data));
+    const r = await sendBoat({ id, ...data });
     if (!r.ok) return r;
     put(r.data);
     setEditing(null);
@@ -313,7 +319,7 @@ export function BoatList({
       {header && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           {header}
-          {!only && !choices && (
+          {add && !only && !choices && (
             <button type="button" className={`${LINE} ${SQUARE}`} onClick={() => open()}>
               <Icon name="plus" className="size-4" /> Add a boat
             </button>
@@ -322,7 +328,7 @@ export function BoatList({
       )}
       {shown.length ? (
         <>
-          <ul className={CARD_GRID}>
+          <ul className={CARD_ROW}>
             {paged.rows.map((b, n) => {
               const i = paged.from + n; // its place in the whole list
               return (
@@ -411,7 +417,7 @@ export function BoatList({
           {only ? `No ${BOAT_STATUS_LABEL[only].toLowerCase()} boats under ${service.title} now.` : choices ? "No boats yet. Choose one below, or add a new one." : `No boats under ${service.title || "this service"} yet.`}
         </p>
       )}
-      {!only && !choices && !header && (
+      {add && !only && !choices && !header && (
         <button type="button" className={`${LINE} ${SQUARE} mt-3`} onClick={() => open()}>
           <Icon name="plus" className="size-4" /> Add a boat
         </button>
