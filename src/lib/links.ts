@@ -26,3 +26,10 @@ export const contact = (b: Business) => [
  */
 const RENAMED: Record<string, string> = { "#yachts": "/yachts", "/services": "#services" };
 export const movedLink = (href: string) => RENAMED[href] ?? href;
+
+/**
+ * The policies in the footer were saved with the full address of the old website. They are pages of this one now, at
+ * the same names: opened directly, without a detour over a redirect. Any other link is left as it is.
+ */
+export const policyLink = (href: string) =>
+  href.replace(/^https?:\/\/(?:www\.)?seaseakersyachts\.com\/(privacy-policy|terms-and-conditions|refund-cancellation-policy)\/?$/, "/$1");

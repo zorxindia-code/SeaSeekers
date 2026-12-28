@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Title, { Tagged } from "@/components/Title";
 import { company } from "@/lib/content";
-import { contact as contactOf, movedLink, whatsapp } from "@/lib/links";
+import { contact as contactOf, movedLink, policyLink, whatsapp } from "@/lib/links";
 import { BTN_GOLD, LINK } from "@/lib/motion";
 import type { Site } from "@/lib/server/site";
 
@@ -175,7 +175,7 @@ export function Footer({ site, home = true }: { site: Site; home?: boolean }) {
           <p>Copyright © 2026 {business.legal}</p>
           <p className="flex flex-wrap gap-x-6 gap-y-2">
             {footer.legal.map((l) => (
-              <a key={l.label} href={l.href} {...out} className={link}>
+              <a key={l.label} href={policyLink(l.href)} {...(policyLink(l.href).startsWith("/") ? {} : out)} className={link}>
                 {l.label}
               </a>
             ))}

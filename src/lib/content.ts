@@ -40,9 +40,9 @@ export const company = {
   trustpilot: "https://www.trustpilot.com/review/seaseakersyachts.com",
   google: "https://g.page/r/CQzjF1DzyMvuEAI/review",
   legalLinks: [
-    { label: "Payment & Cancellation Policy", href: "https://seaseakersyachts.com/refund-cancellation-policy/" },
-    { label: "Privacy Policy", href: "https://seaseakersyachts.com/privacy-policy/" },
-    { label: "Terms And Conditions", href: "https://seaseakersyachts.com/terms-and-conditions/" },
+    { label: "Payment & Cancellation Policy", href: "/refund-cancellation-policy" },
+    { label: "Privacy Policy", href: "/privacy-policy" },
+    { label: "Terms And Conditions", href: "/terms-and-conditions" },
   ],
 };
 
