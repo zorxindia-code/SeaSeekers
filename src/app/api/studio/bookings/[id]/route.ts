@@ -1,9 +1,10 @@
-import { canCancelOrder } from "@/lib/booking";
 import { NO_ASK, seatsOfBooking } from "@/lib/server/orders";
+import { canCancelOrder, HOLDING } from "@/lib/booking";
 import { ApiError, body, route } from "@/lib/server/api";
 import { db } from "@/lib/server/db";
 import { log } from "@/lib/server/log";
 import { refreshBookings } from "@/lib/server/refresh";
+import { isTaken, oneAtATime } from "@/lib/server/trips";
 import { bookingPatchSchema, uuidSchema } from "@/lib/server/validate";
 
 /** Names and phone numbers of customers: admins only. Only what is read from the bookings is dropped (refreshBookings). */
@@ -22,31 +23,22 @@ const idOf = (id: string) => {
 export const PATCH = route<{ id: string }>(async (request, { user, params }) => {
   const id = idOf(params.id);
   const { asked, ...rest } = await body(request, bookingPatchSchema);
-  let moved = {};
-  if (asked) {
-    const booking = await db.booking.findUnique({
+  const found = await db.booking.findUnique({ where: { id }, select: { serviceSlug: true, yacht: true } });
+  if (!found) throw new ApiError(404, "Not found");
+  // read before the hours are held below, so nobody waits for it
+  const seats = asked === "approve" ? await seatsOfBooking(found.serviceSlug, found.yacht) : 0;
+
+  await oneAtATime(found.serviceSlug, async (tx) => {
+    const booking = await tx.booking.findUnique({
       where: { id },
-      select: { serviceSlug: true, yacht: true, askedDate: true, askedTime: true, askedHours: true, askedGuests: true, askedNote: true, askedAt: true },
+      select: { status: true, date: true, time: true, hours: true, askedDate: true, askedTime: true, askedHours: true, askedGuests: true, askedNote: true, askedAt: true },
     });
-    if (!booking?.askedAt) throw new ApiError(409, "There is no change waiting on this booking.");
-    // time has passed since it was asked for: the hours may have gone to somebody else meanwhile, so they are
-    // checked again here, where the trip is actually moved
-    if (asked === "approve" && booking.askedDate && booking.askedTime && booking.askedHours !== null) {
-      const others = await db.booking.findMany({
-        where: { serviceSlug: booking.serviceSlug, date: booking.askedDate, status: { not: "CANCELLED" }, id: { not: id } },
-        select: { time: true, hours: true },
-      });
-      const start = (at: string) => Number(at.slice(0, 2)) * 60 + Number(at.slice(3, 5));
-      const begins = start(booking.askedTime);
-      const ends = begins + booking.askedHours * 60;
-      if (others.some((o) => begins < start(o.time) + o.hours * 60 && start(o.time) < ends))
-        throw new ApiError(409, "The boat is already out at those hours. Decline this one, or move the other trip first.");
-      // and the boat may have been given fewer seats since they asked: it is never approved above what it holds
-      const seats = await seatsOfBooking(booking.serviceSlug, booking.yacht);
-      if (seats > 0 && (booking.askedGuests ?? 0) > seats)
-        throw new ApiError(409, `This boat takes ${seats} guests, and they ask for ${booking.askedGuests}. Decline it, or give the boat more seats first.`);
-    }
-    moved =
+    if (!booking) throw new ApiError(404, "Not found");
+    if (asked && !booking.askedAt) throw new ApiError(409, "There is no change waiting on this booking.");
+    // the boat may have been given fewer seats since they asked: it is never approved above what it holds
+    if (asked === "approve" && seats > 0 && (booking.askedGuests ?? 0) > seats)
+      throw new ApiError(409, `This boat takes ${seats} guests, and they ask for ${booking.askedGuests}. Decline it, or give the boat more seats first.`);
+    const moved =
       asked === "approve"
         ? {
             ...NO_ASK,
@@ -56,9 +48,25 @@ export const PATCH = route<{ id: string }>(async (request, { user, params }) => 
             ...(booking.askedGuests !== null && { guests: booking.askedGuests }),
             ...(booking.askedNote !== null && { message: booking.askedNote }),
           }
-        : NO_ASK;
-  }
-  await db.booking.update({ where: { id }, data: { ...rest, ...moved }, select: { id: true } });
+        : asked
+          ? NO_ASK
+          : {};
+    // The hours may have gone to somebody else meanwhile, so they are checked again wherever a trip is put on the water:
+    // one that is moved, and one that was cancelled (or over) and is taken up again.
+    const status = rest.status ?? booking.status;
+    const holds = HOLDING.includes(status);
+    if (holds && (asked === "approve" || !HOLDING.includes(booking.status))) {
+      const { date, time, hours } = { ...booking, ...moved };
+      if (await isTaken({ serviceSlug: found.serviceSlug, date, time, hours }, id, tx))
+        throw new ApiError(
+          409,
+          asked === "approve"
+            ? "The boat is already out at those hours. Decline this one, or move the other trip first."
+            : "The boat has another trip at those hours now, so this booking cannot be taken up again. Cancel or move the other one first.",
+        );
+    }
+    await tx.booking.update({ where: { id }, data: { ...rest, ...moved }, select: { id: true } });
+  });
   refreshBookings();
   log.info({ userId: user.id, bookingId: id, status: rest.status, asked }, "booking changed");
 }, admin);

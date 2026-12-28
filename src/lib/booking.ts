@@ -11,6 +11,11 @@ export const pageNumber = (n: number) => Math.min(1_000_000, Math.max(1, Math.fl
 
 export const STATUSES = ["NEW", "CONFIRMED", "DONE", "CANCELLED"] as const;
 export type BookingStatus = (typeof STATUSES)[number];
+/**
+ * The bookings that hold a yacht's hours. One the crew have marked done holds none, even if its hours are not over: a
+ * full day is 24 hours, and a trip that comes back early gives the rest of them back the moment it is marked.
+ */
+export const HOLDING: BookingStatus[] = ["NEW", "CONFIRMED"];
 export const STATUS_LABEL: Record<BookingStatus, string> = { NEW: "New", CONFIRMED: "Confirmed", DONE: "Done", CANCELLED: "Cancelled" };
 
 /**
@@ -30,6 +35,21 @@ export const hoursLabel = (h: number) => (h === 24 ? "Full day" : h === 1 ? "1 h
 
 /** The date in Dubai, 2026-11-25 */
 export const dubaiDay = (at: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dubai" }).format(at);
+
+/** Has that time in Dubai (always UTC+4, no summer time) already gone by? */
+export const hasPassed = (date: string, time: string, now = Date.now()) => Date.parse(`${date}T${time}:00+04:00`) <= now;
+
+/** Do two trips of one yacht share any time? `date` is the day at midnight UTC, as it is kept. One may start as the other ends. */
+export function overlaps(a: { date: Date; time: string; hours: number }, b: { date: Date; time: string; hours: number }) {
+  const span = ({ date, time, hours }: typeof a) => {
+    const [h, m] = time.split(":").map(Number);
+    const from = date.getTime() / 60_000 + h * 60 + m;
+    return [from, from + hours * 60] as const;
+  };
+  const [aFrom, aTo] = span(a);
+  const [bFrom, bTo] = span(b);
+  return aFrom < bTo && bFrom < aTo;
+}
 
 const day = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 /** 2026-11-25 → Wed, 25 Nov 2026 */

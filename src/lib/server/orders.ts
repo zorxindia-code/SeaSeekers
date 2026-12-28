@@ -5,6 +5,7 @@ import { seatsFor } from "@/lib/boats";
 import { bookable } from "./boats";
 import { getCustomer } from "./customer";
 import { publishedSite } from "./site";
+import { isTaken } from "./trips";
 import { db } from "./db";
 
 // What someone sees on /orders: the bookings they made while signed in with Google. Only their own rows are read, by
@@ -101,10 +102,28 @@ async function mine(ref: string) {
       status: true,
       serviceTitle: true,
       yacht: true,
+      name: true,
+      date: true,
+      time: true,
+      hours: true,
+      guests: true,
     },
   });
   return booking && { ...booking, customerId: customer.id };
 }
+
+/** What the crew's phones are told of a booking: whose it is, and the trip as it stood */
+const tripOf = (b: NonNullable<Awaited<ReturnType<typeof mine>>>) => ({
+  ref: b.ref,
+  name: b.name,
+  serviceTitle: b.serviceTitle,
+  yacht: b.yacht,
+  date: b.date.toISOString().slice(0, 10),
+  time: b.time,
+  hours: b.hours,
+  guests: b.guests,
+});
+export type OrderTrip = ReturnType<typeof tripOf>;
 
 export type OrderChange = { date: string; time: string; hours: number; guests: number; message: string };
 
@@ -132,7 +151,7 @@ export async function seatsOfBooking(serviceSlug: string, yacht: string): Promis
 export async function askToChangeMyOrder(
   ref: string,
   data: OrderChange,
-): Promise<{ id: string; status: Order["status"] } | null | "closed" | "taken" | { seats: number }> {
+): Promise<{ id: string; status: Order["status"]; trip: OrderTrip } | null | "closed" | "taken" | { seats: number }> {
   const booking = await mine(ref);
   if (!booking) return null;
   if (!canChangeOrder(booking.status)) return "closed";
@@ -142,20 +161,13 @@ export async function askToChangeMyOrder(
   if (seats > 0 && data.guests > seats) return { seats };
   // no point asking for hours the boat is already out for: it is turned down here rather than by the crew later
   const day = new Date(`${data.date}T00:00:00Z`);
-  const taken = await db.booking.findMany({
-    where: { serviceSlug: booking.serviceSlug, date: day, status: { not: "CANCELLED" }, id: { not: booking.id } },
-    select: { time: true, hours: true },
-  });
-  const start = (at: string) => Number(at.slice(0, 2)) * 60 + Number(at.slice(3, 5));
-  const begins = start(data.time);
-  const ends = begins + data.hours * 60;
-  if (taken.some((t) => begins < start(t.time) + t.hours * 60 && start(t.time) < ends)) return "taken";
+  if (await isTaken({ serviceSlug: booking.serviceSlug, date: day, time: data.time, hours: data.hours }, booking.id)) return "taken";
   await db.booking.update({
     where: { id: booking.id },
     data: { askedDate: day, askedTime: data.time, askedHours: data.hours, askedGuests: data.guests, askedNote: data.message, askedAt: new Date() },
     select: { id: true },
   });
-  return { id: booking.id, status: booking.status };
+  return { id: booking.id, status: booking.status, trip: tripOf(booking) };
 }
 
 /** Every field of an ask, emptied: what is left behind once it has been answered, approved or not */
@@ -174,23 +186,23 @@ export async function dropMyChangeRequest(ref: string): Promise<{ id: string } |
  * hears of it and the boat is free again. Returns null when there is no such booking of theirs, "confirmed" when it
  * is one the crew is holding.
  */
-export async function deleteMyOrder(ref: string): Promise<{ id: string } | null | "confirmed"> {
+export async function deleteMyOrder(ref: string): Promise<{ id: string; status: Order["status"]; trip: OrderTrip } | null | "confirmed"> {
   const booking = await mine(ref);
   if (!booking) return null;
   if (!canDeleteOrder(booking.status)) return "confirmed";
   // by id, and only after it was read as theirs: a booking of anybody else's is never touched
   await db.booking.deleteMany({ where: { id: booking.id, customerId: booking.customerId } });
-  return { id: booking.id };
+  return { id: booking.id, status: booking.status, trip: tripOf(booking) };
 }
 
 /**
  * Calls off a booking of one's own: the crew keeps the row and sees that it is cancelled. Returns null when there is
  * no such booking of theirs, "closed" when it is already cancelled or over.
  */
-export async function cancelMyOrder(ref: string): Promise<{ id: string } | null | "closed"> {
+export async function cancelMyOrder(ref: string): Promise<{ id: string; trip: OrderTrip } | null | "closed"> {
   const booking = await mine(ref);
   if (!booking) return null;
   if (!canCancelOrder(booking.status)) return "closed";
   await db.booking.update({ where: { id: booking.id }, data: { status: "CANCELLED" }, select: { id: true } });
-  return { id: booking.id };
+  return { id: booking.id, trip: tripOf(booking) };
 }

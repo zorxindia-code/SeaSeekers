@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { after } from "next/server";
-import { bookingMessage, dubaiDay } from "@/lib/booking";
+import { bookingMessage, dubaiDay, hasPassed } from "@/lib/booking";
 import { whatsapp } from "@/lib/links";
 import { ApiError, body, clientIp, openRoute } from "@/lib/server/api";
 import { getCustomer, googleLogin } from "@/lib/server/customer";
@@ -10,6 +10,7 @@ import { sameOrigin } from "@/lib/server/origin";
 import { alertNewBooking } from "@/lib/server/push";
 import { refreshBookings } from "@/lib/server/refresh";
 import { publishedSite } from "@/lib/server/site";
+import { isTaken, oneAtATime, type TripTime } from "@/lib/server/trips";
 import { bookingSchema } from "@/lib/server/validate";
 import { seatsFor } from "@/lib/boats";
 import { bookable } from "@/lib/server/boats";
@@ -56,19 +57,8 @@ export const POST = openRoute(async (request) => {
   if (data.date < today || data.date > last)
     throw new ApiError(422, "Some fields need another look", { date: data.date < today ? "Choose today or a later day" : "Choose a day within a year" });
 
-  // one boat, one trip at a time: a day already taken at those hours cannot be booked again
-  const day = new Date(`${data.date}T00:00:00Z`);
-  const taken = await db.booking.findMany({
-    where: { serviceSlug: data.service, date: day, status: { not: "CANCELLED" } },
-    select: { time: true, hours: true },
-  });
-  const start = (at: string) => Number(at.slice(0, 2)) * 60 + Number(at.slice(3, 5));
-  const from = start(data.time);
-  const until = from + data.hours * 60;
-  if (taken.some((b) => from < start(b.time) + b.hours * 60 && start(b.time) < until))
-    throw new ApiError(409, "That boat is already out at that time. Please choose another day or time.", {
-      time: "Already booked — choose another time",
-    });
+  if (hasPassed(data.date, data.time))
+    throw new ApiError(422, "That time has already passed today. Please choose a later time.", { time: "Already passed — choose a later time" });
 
   const ip = clientIp(request);
   const since = (minutes: number) => ({ ip, createdAt: { gt: new Date(Date.now() - minutes * MINUTE) } });
@@ -79,8 +69,9 @@ export const POST = openRoute(async (request) => {
   }
 
   const { service: serviceSlug, date, ...rest } = data;
-  const record = { ...rest, serviceSlug, serviceTitle: service.title, date: new Date(`${date}T00:00:00Z`), ip, ...(customer && { customerId: customer.id }) };
-  const { ref, id } = await create(record);
+  const day = new Date(`${date}T00:00:00Z`);
+  const record = { ...rest, serviceSlug, serviceTitle: service.title, date: day, ip, ...(customer && { customerId: customer.id }) };
+  const { ref, id } = await create(record, { serviceSlug, date: day, time: rest.time, hours: rest.hours });
   log.info({ bookingId: id, ref }, "booking received");
   refreshBookings(); // the admin panel shows it on its next page
   // and the admins who turned alerts on hear of it on their phone. After the answer, never before it: a push service
@@ -104,10 +95,17 @@ export const POST = openRoute(async (request) => {
 
 type Record = Omit<Parameters<typeof db.booking.create>[0]["data"], "ref" | "customer">;
 
-async function create(data: Record) {
+/** One boat, one trip at a time: hours already taken cannot be booked again, however close together two people ask */
+async function create(data: Record, trip: TripTime) {
   for (let tries = 0; ; tries++) {
     try {
-      return await db.booking.create({ data: { ...data, ref: newRef() }, select: { id: true, ref: true } });
+      return await oneAtATime(trip.serviceSlug, async (tx) => {
+        if (await isTaken(trip, undefined, tx))
+          throw new ApiError(409, "That boat is already out at that time. Please choose another day or time.", {
+            time: "Already booked — choose another time",
+          });
+        return tx.booking.create({ data: { ...data, ref: newRef() }, select: { id: true, ref: true } });
+      });
     } catch (error) {
       if ((error as { code?: string }).code !== "P2002" || tries > 3) throw error; // the number is taken: another one
     }

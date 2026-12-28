@@ -1,8 +1,10 @@
-import { dubaiDay } from "@/lib/booking";
+import { after } from "next/server";
+import { dubaiDay, hasPassed } from "@/lib/booking";
 import { ApiError, body, openRoute } from "@/lib/server/api";
 import { log } from "@/lib/server/log";
 import { sameOrigin } from "@/lib/server/origin";
 import { askToChangeMyOrder, cancelMyOrder, deleteMyOrder } from "@/lib/server/orders";
+import { alertCancelled, alertChangeAsked } from "@/lib/server/push";
 import { refreshBookings } from "@/lib/server/refresh";
 import { orderPatchSchema } from "@/lib/server/validate";
 
@@ -34,6 +36,9 @@ export const PATCH = openRoute<{ ref: string }>(async (request, { ref: given }) 
   if (data.date < today || data.date > last)
     throw new ApiError(422, "Some fields need another look", { date: data.date < today ? "Choose today or a later day" : "Choose a day within a year" });
 
+  if (hasPassed(data.date, data.time))
+    throw new ApiError(422, "That time has already passed today. Please choose a later time.", { time: "Already passed — choose a later time" });
+
   const asked = await askToChangeMyOrder(ref, data);
   if (!asked) throw new ApiError(404, "We cannot find that booking");
   if (asked === "closed") throw new ApiError(409, "This booking is over. Write to us on WhatsApp and our captain will help.");
@@ -44,6 +49,7 @@ export const PATCH = openRoute<{ ref: string }>(async (request, { ref: given }) 
   if (asked === "taken") throw new ApiError(409, "That boat is already out at that time. Please choose another day or time.", { time: "Already booked — choose another time" });
   refreshBookings(); // the admin panel shows the ask on its next page
   log.info({ bookingId: asked.id, ref }, "change asked for by the customer");
+  after(() => alertChangeAsked(asked.trip, data)); // after the answer: a slow push service never keeps anyone waiting
   return { ok: true, status: asked.status };
 });
 
@@ -56,6 +62,7 @@ export const POST = openRoute<{ ref: string }>(async (request, { ref: asked }) =
   if (cancelled === "closed") throw new ApiError(409, "This booking is already cancelled or over.");
   refreshBookings();
   log.info({ bookingId: cancelled.id, ref }, "booking cancelled by the customer");
+  after(() => alertCancelled(cancelled.trip));
 });
 
 export const DELETE = openRoute<{ ref: string }>(async (request, { ref: asked }) => {
@@ -67,5 +74,7 @@ export const DELETE = openRoute<{ ref: string }>(async (request, { ref: asked })
     throw new ApiError(409, "Our captain has confirmed this trip, so it cannot be deleted. Cancel it first and we will know.");
   refreshBookings();
   log.info({ bookingId: gone.id, ref }, "booking deleted by the customer");
+  // one the crew had not answered yet goes off their list without a trace: they are told, as for a cancelled one
+  if (gone.status === "NEW") after(() => alertCancelled(gone.trip, true));
 });
 

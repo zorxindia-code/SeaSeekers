@@ -1,6 +1,6 @@
 import "server-only";
-import { dubaiDay, type BookingStatus } from "@/lib/booking";
-import { stateOf, type Availability, type Trip } from "@/lib/availability";
+import { dubaiDay, HOLDING } from "@/lib/booking";
+import { minutesOf, stateOf, type Availability, type Trip } from "@/lib/availability";
 import { db } from "./db";
 
 // Where the website reads whether a yacht can go out today. Two things decide it, and the crew's own word comes first:
@@ -8,8 +8,6 @@ import { db } from "./db";
 // bookings of today say whether she is out now, free, or taken for the rest of the day.
 //
 // This is never kept: a booking made a moment ago must show at once, which is the whole point of saying it.
-
-const LIVE: BookingStatus[] = ["NEW", "CONFIRMED", "DONE"];
 
 /** The time of day in Dubai as minutes since midnight */
 export function dubaiMinutes(at = new Date()) {
@@ -29,20 +27,30 @@ export async function availabilityToday(): Promise<{ day: string; now: string; y
   const now = dubaiMinutes();
   const yachts: Record<string, Availability> = {};
   try {
-    const [trips, services, ahead] = await Promise.all([
+    const today = new Date(`${day}T00:00:00Z`);
+    const [trips, services, ahead, overnight] = await Promise.all([
       db.booking.findMany({
-        where: { date: new Date(`${day}T00:00:00Z`), status: { in: LIVE } },
+        where: { date: new Date(`${day}T00:00:00Z`), status: { in: HOLDING } },
         select: { serviceSlug: true, time: true, hours: true, status: true },
       }),
       // a service with boats of its own is only offered while at least one of them is available to the crew
       db.service.findMany({ where: { boats: { some: {} } }, select: { slug: true, boats: { select: { status: true } } } }),
       // the days ahead that are already spoken for: a yacht free today may still be out on the day somebody wants
       db.booking.findMany({
-        where: { date: { gt: new Date(`${day}T00:00:00Z`) }, status: { in: LIVE } },
+        where: { date: { gt: new Date(`${day}T00:00:00Z`) }, status: { in: HOLDING } },
         select: { serviceSlug: true, date: true },
         orderBy: { date: "asc" },
       }),
+      // yesterday's: one that ran past midnight still has her this morning
+      db.booking.findMany({
+        where: { date: new Date(today.getTime() - 24 * 60 * 60 * 1000), status: { in: HOLDING } },
+        select: { serviceSlug: true, time: true, hours: true, status: true },
+      }),
     ]);
+    for (const t of overnight) {
+      const left = minutesOf(t.time) + t.hours * 60 - 24 * 60;
+      if (left > now) trips.push({ ...t, time: "00:00", hours: left / 60 }); // what is left of it, as a trip of today
+    }
     const soonest = new Map<string, string>();
     for (const t of ahead) if (!soonest.has(t.serviceSlug)) soonest.set(t.serviceSlug, t.date.toISOString().slice(0, 10));
     const byYacht = new Map<string, Trip[]>();
